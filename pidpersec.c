@@ -1,20 +1,50 @@
-// SPDX-License-Identifier: (LGPL-2.1 OR BSD-2-Clause)
+// SPDX-License-Identifier: GPL-2.0 OR BSD-3-Clause
 /*
- * pidpersec：每秒打印新建进程数量。
+ * pidpersec：每秒统计新建进程数量。
  *
- * 用户态部分只实现“读取计数器并清零”的快照逻辑；参数解析、skeleton
- * 生命周期、信号退出与阻塞等待全部由 bcc_tool_runner.h 提供。
+ * 与其他工具一样，本文件同时包含 BPF 与用户态代码，由 Makefile 以
+ * __BPF_TARGET__ 宏分别编译两次。BPF 侧在 sched_fork 入口原子自增；
+ * 用户态每秒读取并清零计数器，输出与 BCC 原工具一致的快照行。
  */
-#include <time.h>
+#ifdef __BPF_TARGET__
+#include "vmlinux.h"
+#include <bpf/bpf_helpers.h>
+#include "../bcc_tools_common.bpf.h"
 
-#include "pidpersec.skel.h"
+char LICENSE[] SEC("license") = "Dual BSD/GPL";
+
+struct {
+	__uint(type, BPF_MAP_TYPE_ARRAY);
+	__uint(max_entries, 1);
+	__type(key, __u32);
+	__type(value, __u32);
+} cfg SEC(".maps");
+
+struct {
+	__uint(type, BPF_MAP_TYPE_ARRAY);
+	__uint(max_entries, 1);
+	__type(key, __u32);
+	__type(value, __u64);
+} counts SEC(".maps");
+
+SEC("kprobe")
+int BPF_KPROBE(pidpersec_fork)
+{
+	__u32 key = 0;
+	__u64 *count;
+
+	if (!bcc_cfg_pid_allowed(&cfg))
+		return 0;
+	count = bpf_map_lookup_elem(&counts, &key);
+	if (count)
+		__sync_fetch_and_add(count, 1);
+	return 0;
+}
+#else
 #include "bcc_tool_runner.h"
+#include "pidpersec.skel.h"
 
-/*
- * 读取并清空进程创建计数器，输出与 BCC 原工具相同风格的单行快照。
- * obj 用于查找 counts map；ctx 未使用，显式忽略。
- * 返回 0 表示成功，非 0 表示 map 不存在或读取失败。
- */
+/* 读取并清空进程创建计数器，输出单行快照；ctx 未使用。 */
 static int pidpersec_snapshot(struct bpf_object *obj, void *ctx)
 {
 	struct bpf_map *map = bpf_object__find_map_by_name(obj, "counts");
@@ -32,17 +62,14 @@ static int pidpersec_snapshot(struct bpf_object *obj, void *ctx)
 	if (bpf_map_lookup_elem(fd, &key, &count) < 0)
 		return -1;
 	bpf_map_update_elem(fd, &key, &zero, BPF_ANY);
-
 	if (tm && strftime(stamp, sizeof(stamp), "%H:%M:%S", tm) > 0)
-		printf("%s: PIDs/sec: %llu\n", stamp,
-		       (unsigned long long)count);
+		printf("%s: PIDs/sec: %llu\n", stamp, (unsigned long long)count);
 	else
 		printf("PIDs/sec: %llu\n", (unsigned long long)count);
 	fflush(stdout);
 	return 0;
 }
 
-/* 本工具不使用 perf buffer，只需声明挂载点与快照回调。 */
 static struct bcc_attach_spec pidpersec_specs[] = {
 	{ BCC_ATTACH_KPROBE, "pidpersec_fork", "sched_fork", NULL, NULL, -1 },
 };
@@ -60,3 +87,4 @@ static struct bcc_runner_cfg pidpersec_cfg = {
 };
 
 BCC_TOOL_MAIN(pidpersec, &pidpersec_cfg)
+#endif
