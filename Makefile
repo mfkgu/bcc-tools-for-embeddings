@@ -34,19 +34,10 @@ CFLAGS := -g -Wall
 EXTRA_LDFLAGS += -static -static-libgcc -Wl,--warn-unresolved-symbols -l:libelf.a -l:libz.a
 ALL_LDFLAGS := $(LDFLAGS) $(EXTRA_LDFLAGS)
 
-# 显式指定默认目标，避免下面新增的 new-tools 目标改变 make 的默认行为。
-.DEFAULT_GOAL := all
-
-# 本变更新增的 libbpf 工具列表（不含已实现的 memleak）。
-# 每移植完成一个工具，就把工具名追加到这里；构建规则对 APPS 中
-# 的所有目标一视同仁，因此新工具自动获得 BPF 编译、skeleton 生成、
-# 静态链接与 strip 的完整流程。TOOLS 可通过命令行覆盖，便于单独构建。
-TOOLS ?= argdist bashreadline bindsnoop biolatency biolatpcts biopattern biosnoop biotop bitesize bpflist btrfsdist btrfsslower cachestat cachetop capable compactsnoop cpudist cpuunclaimed criticalstat dbslower dbstat dcsnoop dcstat deadlock dirtop drsnoop execsnoop exitsnoop ext4dist ext4slower f2fsslower filegone filelife fileslower filetop funccount funcinterval funclatency funcslower gethostlatency hardirqs inject killsnoop klockstat kvmexit llcstat mdflush mountsnoop mysqld_qslower netqtop nfsdist nfsslower offcputime offwaketime oomkill opensnoop pidpersec ppchcalls profile rdmaucma readahead runqlat runqlen runqslower shmsnoop slabratetop sofdsnoop softirqs solisten sslsniff stackcount statsnoop swapin syncsnoop syscount tcpaccept tcpcong tcpconnect tcpconnlat tcpdrop tcplife tcpretrans tcprtt tcpstates tcpsubnet tcpsynbl tcptop tcptracer threadsnoop tplist trace ttysnoop vfscount vfsstat virtiostat wakeuptime wqlat xfsdist xfsslower zfsdist zfsslower
-APPS = memleak $(TOOLS)
-
-# 只构建本变更新增的工具，便于分批验证而不影响既有 memleak 产物。
-.PHONY: new-tools
-new-tools: $(TOOLS)
+# 需要构建的可执行程序。原有 memleak 保持在列表中，其余为从 BCC 移植的
+# 101 个工具；下面的通用规则会自动为每个目标生成 BPF 对象、skeleton、静态
+# 用户态程序，因此这里只需要列出名字，无需任何额外规则。
+APPS = memleak argdist bashreadline bindsnoop biolatency biolatpcts biopattern biosnoop biotop bitesize bpflist btrfsdist btrfsslower cachestat cachetop capable compactsnoop cpudist cpuunclaimed criticalstat dbslower dbstat dcsnoop dcstat deadlock dirtop drsnoop execsnoop exitsnoop ext4dist ext4slower f2fsslower filegone filelife fileslower filetop funccount funcinterval funclatency funcslower gethostlatency hardirqs inject killsnoop klockstat kvmexit llcstat mdflush mountsnoop mysqld_qslower netqtop nfsdist nfsslower offcputime offwaketime oomkill opensnoop pidpersec ppchcalls profile rdmaucma readahead runqlat runqlen runqslower shmsnoop slabratetop sofdsnoop softirqs solisten sslsniff stackcount statsnoop swapin syncsnoop syscount tcpaccept tcpcong tcpconnect tcpconnlat tcpdrop tcplife tcpretrans tcprtt tcpstates tcpsubnet tcpsynbl tcptop tcptracer threadsnoop tplist trace ttysnoop vfscount vfsstat virtiostat wakeuptime wqlat xfsdist xfsslower zfsdist zfsslower
 
 # 用户态测试用例：必须动态链接才会调用目标 libc 并被 uprobe 命中，
 # 因此不复用主程序 ALL_LDFLAGS 中的 -static/libbpf/elf/zlib 选项。
