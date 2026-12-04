@@ -1,9 +1,9 @@
 # BCC 工具移植清单
 
 本文件记录 `port-bcc-tools-to-libbpf` 变更的移植范围与分组。每一行 `- 工具名` 对应原
-`D:\work\ebpf\bcc-master\tools\<工具名>.py` 的一个可执行工具，移植后在 `src/` 下生成
-一个独立源文件 `<工具名>.c`（与 BCC 原目录“一个工具一个文件”一致），文件内同时包含
-BPF 段与用户态段，由 `src/Makefile` 的 `TOOLS` 列表统一构建并产出同名二进制与 BPF 对象。
+`D:\work\ebpf\bcc-master\tools\<工具名>.py` 的一个可执行工具，移植后在 `src/` 下按
+`memleak` 的格式生成两个独立源文件：`<工具名>.c`（用户态）与 `<工具名>.bpf.c`（BPF
+程序），由 `src/Makefile` 的 `TOOLS` 列表统一构建并产出同名二进制与 BPF 对象。
 
 范围说明：
 

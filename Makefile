@@ -110,17 +110,6 @@ $(OUTPUT)/%.bpf.o: %.bpf.c $(LIBBPF_OBJ) $(wildcard $*.h) $(VMLINUX) | $(OUTPUT)
 		     -c $(filter %.c,$^) -o $(patsubst %.bpf.o,%.tmp.bpf.o,$@)
 	$(call BPF_FINALIZE,$(patsubst %.bpf.o,%.tmp.bpf.o,$@),$@)
 
-# Build BPF code for the ported tools. Each tool lives in a single <tool>.c
-# file that contains both BPF and user-space sections; __BPF_TARGET__ selects
-# the BPF section. This keeps one source file per tool like the original BCC
-# tools directory, while still producing a separate BPF object for loading.
-$(foreach t,$(TOOLS),$(OUTPUT)/$(t).bpf.o): $(OUTPUT)/%.bpf.o: %.c $(LIBBPF_OBJ) $(VMLINUX) | $(OUTPUT)
-	$(call msg,BPF,$@)
-	$(Q)$(CLANG) $(BPF_CFLAGS) -target bpf -D__TARGET_ARCH_$(ARCH) -D__BPF_TARGET__ \
-		     $(INCLUDES) $(CLANG_BPF_SYS_INCLUDES) \
-		     -c $< -o $(patsubst %.bpf.o,%.tmp.bpf.o,$@)
-	$(call BPF_FINALIZE,$(patsubst %.bpf.o,%.tmp.bpf.o,$@),$@)
-
 # Generate BPF skeletons
 $(OUTPUT)/%.skel.h: $(OUTPUT)/%.bpf.o | $(OUTPUT)
 	$(call msg,GEN-SKEL,$@)
