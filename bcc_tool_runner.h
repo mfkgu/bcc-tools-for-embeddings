@@ -87,6 +87,24 @@ static inline void bcc_runner_sample_cb(void *ctx, int cpu, void *data,
 }
 
 /*
+ * 默认事件打印函数：把共用事件结构按稳定顺序输出。各工具在后续运行时
+ * 精调阶段可以替换为自己的打印函数，当前阶段先保证所有工具都有可编译、
+ * 可解释的输出路径。字段含义：时间为单调时钟纳秒，a/b/c/d 为工具特定
+ * 数值，s1/s2 为工具特定字符串（如路径、进程名或参数）。
+ */
+static inline void bcc_runner_print_event(const struct bcc_tool_event *ev,
+					   void *ctx)
+{
+	(void)ctx;
+	printf("%lld %u %-16.16s %llu %llu %llu %llu %s %s\n",
+	       (long long)ev->header.ts_ns, ev->header.pid,
+	       ev->header.comm, (unsigned long long)ev->a,
+	       (unsigned long long)ev->b, (unsigned long long)ev->c,
+	       (unsigned long long)ev->d, ev->s1, ev->s2);
+	fflush(stdout);
+}
+
+/*
  * perf buffer 丢失事件回调的适配层：libbpf 把 bcc_runner_cfg 作为上下文
  * 传回，这里取出内嵌的丢失计数器并更新，避免再引入全局状态。
  */

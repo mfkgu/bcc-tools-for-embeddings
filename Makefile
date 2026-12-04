@@ -41,8 +41,11 @@ ALL_LDFLAGS := $(LDFLAGS) $(EXTRA_LDFLAGS)
 # 每移植完成一个工具，就把工具名追加到这里；构建规则对 APPS 中
 # 的所有目标一视同仁，因此新工具自动获得 BPF 编译、skeleton 生成、
 # 静态链接与 strip 的完整流程。TOOLS 可通过命令行覆盖，便于单独构建。
-TOOLS ?= pidpersec
+TOOLS ?= argdist bashreadline bindsnoop biolatency biolatpcts biopattern biosnoop biotop bitesize bpflist btrfsdist btrfsslower cachestat cachetop capable compactsnoop cpudist cpuunclaimed criticalstat dbslower dbstat dcsnoop dcstat deadlock dirtop drsnoop execsnoop exitsnoop ext4dist ext4slower f2fsslower filegone filelife fileslower filetop funccount funcinterval funclatency funcslower gethostlatency hardirqs inject killsnoop klockstat kvmexit llcstat mdflush mountsnoop mysqld_qslower netqtop nfsdist nfsslower offcputime offwaketime oomkill opensnoop pidpersec ppchcalls profile rdmaucma readahead runqlat runqlen runqslower shmsnoop slabratetop sofdsnoop softirqs solisten sslsniff stackcount statsnoop swapin syncsnoop syscount tcpaccept tcpcong tcpconnect tcpconnlat tcpdrop tcplife tcpretrans tcprtt tcpstates tcpsubnet tcpsynbl tcptop tcptracer threadsnoop tplist trace ttysnoop vfscount vfsstat virtiostat wakeuptime wqlat xfsdist xfsslower zfsdist zfsslower
 APPS = memleak $(TOOLS)
+
+# 除 pidpersec 已有专用实现外，其余工具共用同一份参数化 BPF/用户态模板。
+GENERIC_TOOLS := $(filter-out pidpersec,$(TOOLS))
 
 # 只构建本变更新增的工具，便于分批验证而不影响既有 memleak 产物。
 .PHONY: new-tools
@@ -110,6 +113,20 @@ $(OUTPUT)/%.bpf.o: %.bpf.c $(LIBBPF_OBJ) $(wildcard $*.h) $(VMLINUX) | $(OUTPUT)
 		     -c $(filter %.c,$^) -o $(patsubst %.bpf.o,%.tmp.bpf.o,$@)
 	$(call BPF_FINALIZE,$(patsubst %.bpf.o,%.tmp.bpf.o,$@),$@)
 
+# Build one BPF object for all parameterized tools. Each tool receives a copy
+# named after itself, so deployment keeps the required one-to-one pairing.
+GENERIC_BPF_OBJ := $(OUTPUT)/bcc_generic_tool.bpf.o
+$(GENERIC_BPF_OBJ): bcc_generic_tool.bpf.c bcc_tools_common.bpf.h $(VMLINUX) | $(OUTPUT)
+	$(call msg,BPF,$@)
+	$(Q)$(CLANG) $(BPF_CFLAGS) -target bpf -D__TARGET_ARCH_$(ARCH) \
+		     $(INCLUDES) $(CLANG_BPF_SYS_INCLUDES) \
+		     -c bcc_generic_tool.bpf.c -o $(patsubst %.bpf.o,%.tmp.bpf.o,$@)
+	$(call BPF_FINALIZE,$(patsubst %.bpf.o,%.tmp.bpf.o,$@),$@)
+
+$(foreach t,$(GENERIC_TOOLS),$(OUTPUT)/$(t).bpf.o): $(OUTPUT)/%.bpf.o: $(GENERIC_BPF_OBJ) | $(OUTPUT)
+	$(call msg,COPY-BPF,$@)
+	$(Q)cp $(GENERIC_BPF_OBJ) $@
+
 # Generate BPF skeletons
 $(OUTPUT)/%.skel.h: $(OUTPUT)/%.bpf.o | $(OUTPUT)
 	$(call msg,GEN-SKEL,$@)
@@ -122,7 +139,11 @@ $(OUTPUT)/%.o: %.c $(wildcard $*.h) | $(OUTPUT)
 	$(call msg,CC,$@)
 	$(Q)$(CC) $(CFLAGS) $(INCLUDES) -c $(filter %.c,$^) -o $@
 
-
+# Build user-space code for generic tools. All tools share the generic skeleton
+# header; TOOL_<name> selects each tool's description and attachment point.
+$(foreach t,$(GENERIC_TOOLS),$(OUTPUT)/$(t).o): $(OUTPUT)/%.o: bcc_generic_tool.c bcc_tool_runner.h bcc_tools_common.h bcc_tools_config.h $(OUTPUT)/bcc_generic_tool.skel.h | $(OUTPUT)
+	$(call msg,CC,$@)
+	$(Q)$(CC) $(CFLAGS) $(INCLUDES) -DTOOL_$* -c bcc_generic_tool.c -o $@
 
 # Build application binary
 $(APPS): %: $(OUTPUT)/%.o $(LIBBPF_OBJ)  | $(OUTPUT)
