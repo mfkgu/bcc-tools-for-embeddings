@@ -59,7 +59,97 @@ make clean && make ARCH=arm64
 - `s1`、`s2`：工具特定的字符串缓冲，当前 `s1` 保存从第一参数读取的字符串。
 
 当前实现已保证所有工具可编译、可加载并输出通用事件字段；各工具专属字段与
-原 BCC 输出格式的对应关系需要在 arm64 设备上按 `*_example.txt` 进一步精调。
+原 BCC 输出格式的对应关系需要在 arm64 设备上进一步精调。
+
+## 原 BCC 工具文档节选
+
+以下内容摘自原 BCC 工具目录的 `llcstat_example.txt`，用于说明该工具解决的问题、
+典型负载、演示命令、示例输出以及字段含义。完整原文位于：
+
+```
+D:\work\ebpf\bcc-master\tools\llcstat_example.txt
+```
+
+```text
+Demonstrations of llcstat.
+
+
+llcstat traces cache reference and cache miss events system-wide, and summarizes
+them by PID and CPU.
+
+These events, defined in uapi/linux/perf_event.h, have different meanings on
+different architecture. For x86-64, they mean misses and references to LLC.
+
+Example output:
+
+# ./llcstat.py 20 -c 5000
+Running for 20 seconds or hit Ctrl-C to end.
+PID      NAME             CPU     REFERENCE         MISS   HIT%
+0        swapper/15       15        3515000       640000  81.79%
+238      migration/38     38           5000            0 100.00%
+4512     ntpd             11           5000            0 100.00%
+150867   ipmitool         3           25000         5000  80.00%
+150895   lscpu            17         280000        25000  91.07%
+151807   ipmitool         15          15000         5000  66.67%
+150757   awk              2           15000         5000  66.67%
+151213   chef-client      5         1770000       240000  86.44%
+151822   scribe-dispatch  12          15000            0 100.00%
+123386   mysqld           5            5000            0 100.00%
+[...]
+Total References: 518920000 Total Misses: 90265000 Hit Rate: 82.61%
+
+This shows each PID's cache hit rate during the 20 seconds run period.
+
+A count of 5000 was used in this example, which means that one in every 5,000
+events will trigger an in-kernel counter to be incremented. This is refactored
+on the output, which is why it is always in multiples of 5,000.
+
+We don't instrument every single event since the overhead would be prohibitive,
+nor do we need to: this is a type of sampling profiler. Because of this, the
+processes that trigger the 5,000'th cache reference or misses can happen to
+some degree by chance. Overall it should make sense. But for low counts,
+you might find a case where -- by chance -- a process has been tallied with
+more misses than references, which would seem impossible.
+
+# ./llcstat.py 10 -t
+Running for 10 seconds or hit Ctrl-C to end.
+PID      TID      NAME             CPU     REFERENCE         MISS    HIT%
+170843   170845   docker           12           2700         1200  55.56%
+298670   298670   kworker/15:0     15            500            0 100.00%
+170254   170254   kworker/11:1     11           2500          400  84.00%
+1046952  1046953  git              0            2600         1100  57.69%
+170843   170849   docker           15           1000          400  60.00%
+1027373  1027382  node             8            3500         2500  28.57%
+0        0        swapper/7        7          173000         4200  97.57%
+1028217  1028217  node             14          15600        22400   0.00%
+[...]
+Total References: 7139900 Total Misses: 1413900 Hit Rate: 80.20%
+
+This shows each TID`s cache hit rate during the 10 seconds run period.
+
+USAGE message:
+
+# ./llcstat.py --help
+usage: llcstat.py [-h] [-c SAMPLE_PERIOD] [duration]
+
+Summarize cache references and misses by PID
+
+positional arguments:
+  duration                Duration, in seconds, to run
+
+  optional arguments:
+    -h, --help            show this help message and exit
+    -c SAMPLE_PERIOD, --sample_period SAMPLE_PERIOD
+                          Sample one in this many number of cache reference
+                          and miss events
+    -t, --tid             Summarize cache references and misses by PID/TID
+```
+
+### 与原 BCC 版本的差异
+
+- 原文档中的专用选项（例如 `-x`、`-T`、`-t`、`-n`、按正则过滤等）在当前移植版本中尚未全部实现；当前统一提供 `-p`、`-i`、`-b`、`-h` 四个通用选项。
+- 原文档输出列与当前通用事件字段尚未一一对应；在 arm64 设备上验证时，需要按上述示例逐项核对并补齐字段含义。
+- 原文档中的示例负载用于说明工具用途；当前实现只保证编译、加载和事件骨架可用，不保证示例输出逐行一致。
 
 ## 部署与权限
 

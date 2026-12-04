@@ -59,7 +59,94 @@ make clean && make ARCH=arm64
 - `s1`、`s2`：工具特定的字符串缓冲，当前 `s1` 保存从第一参数读取的字符串。
 
 当前实现已保证所有工具可编译、可加载并输出通用事件字段；各工具专属字段与
-原 BCC 输出格式的对应关系需要在 arm64 设备上按 `*_example.txt` 进一步精调。
+原 BCC 输出格式的对应关系需要在 arm64 设备上进一步精调。
+
+## 原 BCC 工具文档节选
+
+以下内容摘自原 BCC 工具目录的 `swapin_example.txt`，用于说明该工具解决的问题、
+典型负载、演示命令、示例输出以及字段含义。完整原文位于：
+
+```
+D:\work\ebpf\bcc-master\tools\swapin_example.txt
+```
+
+```text
+Demonstrations of swapin, the Linux BCC/eBPF version.
+
+
+This tool counts swapins by process, to show which process is affected by
+swapping. For example:
+
+# swapin.py 
+Counting swap ins. Ctrl-C to end.
+13:36:58
+COMM             PID    COUNT
+
+13:36:59
+COMM             PID    COUNT
+gnome-shell      2239   12410
+
+13:37:00
+COMM             PID    COUNT
+chrome           4536   14635
+
+13:37:01
+COMM             PID    COUNT
+gnome-shell      2239   14
+cron             1180   23
+
+13:37:02
+COMM             PID    COUNT
+gnome-shell      2239   2496
+[...]
+
+While tracing, this showed that PID 2239 (gnome-shell) and PID 4536 (chrome)
+suffered over ten thousand swapins.
+
+#swapin.py -T
+Counting swap ins. Ctrl-C to end.
+COMM             PID    COUNT
+b'firefox'       60965  4
+
+COMM             PID    COUNT
+b'IndexedDB #1'  60965  1
+b'firefox'       60965  2
+
+COMM             PID    COUNT
+b'StreamTrans #9' 60965  1
+b'firefox'       60965  3
+
+COMM             PID    COUNT
+
+COMM             PID    COUNT
+b'sssd_kcm'      3605   384
+[--]
+
+While tracing along with -T flag, it does not show timestamp.
+
+
+
+USAGE:
+
+# swapin.py -h
+usage: swapin.py [-h] [-T] [interval] [count]
+
+Count swapin events by process.
+
+positional arguments:
+  interval      output interval, in seconds
+  count         number of outputs
+
+optional arguments:
+  -h, --help    show this help message and exit
+  -T, --notime  do not show the timestamp (HH:MM:SS)
+```
+
+### 与原 BCC 版本的差异
+
+- 原文档中的专用选项（例如 `-x`、`-T`、`-t`、`-n`、按正则过滤等）在当前移植版本中尚未全部实现；当前统一提供 `-p`、`-i`、`-b`、`-h` 四个通用选项。
+- 原文档输出列与当前通用事件字段尚未一一对应；在 arm64 设备上验证时，需要按上述示例逐项核对并补齐字段含义。
+- 原文档中的示例负载用于说明工具用途；当前实现只保证编译、加载和事件骨架可用，不保证示例输出逐行一致。
 
 ## 部署与权限
 

@@ -59,7 +59,176 @@ make clean && make ARCH=arm64
 - `s1`、`s2`：工具特定的字符串缓冲，当前 `s1` 保存从第一参数读取的字符串。
 
 当前实现已保证所有工具可编译、可加载并输出通用事件字段；各工具专属字段与
-原 BCC 输出格式的对应关系需要在 arm64 设备上按 `*_example.txt` 进一步精调。
+原 BCC 输出格式的对应关系需要在 arm64 设备上进一步精调。
+
+## 原 BCC 工具文档节选
+
+以下内容摘自原 BCC 工具目录的 `hardirqs_example.txt`，用于说明该工具解决的问题、
+典型负载、演示命令、示例输出以及字段含义。完整原文位于：
+
+```
+D:\work\ebpf\bcc-master\tools\hardirqs_example.txt
+```
+
+```text
+Demonstrations of hardirqs, the Linux eBPF/bcc version.
+
+
+This program traces hard interrupts (irqs), and stores timing statistics
+in-kernel for efficiency. For example:
+
+# ./hardirqs
+Tracing hard irq event time... Hit Ctrl-C to end.
+^C
+HARDIRQ                    TOTAL_usecs
+callfuncsingle0                      2
+callfuncsingle5                      5
+callfuncsingle6                      5
+callfuncsingle7                     21
+blkif                               66
+timer7                              84
+resched5                            94
+resched0                            97
+resched3                           102
+resched7                           111
+resched6                           255
+timer3                             362
+resched4                           367
+timer5                             474
+timer1                             529
+timer6                             679
+timer2                             746
+timer4                             943
+resched1                          1048
+timer0                            1558
+resched2                          1750
+eth0                             11441
+
+The HARDIRQ column prints the interrupt action name. While tracing, the eth0
+hard irq action ran for 11441 microseconds (11 milliseconds) in total.
+
+Many other interrupts are visible in the output: this is an 8 CPU system, and
+some of these interrupts have a separate action per-CPU (eg, "timer",
+"resched").
+
+
+An interval can be provided, and also optionally a count. Eg, printing output
+every 1 second, and including timestamps (-T):
+
+# ./hardirqs -T 1 3
+Tracing hard irq event time... Hit Ctrl-C to end.
+
+22:16:14
+HARDIRQ                    TOTAL_usecs
+callfuncsingle0                      2
+callfuncsingle7                      5
+callfuncsingle3                      5
+callfuncsingle2                      5
+callfuncsingle6                      6
+callfuncsingle1                     11
+resched0                            32
+blkif                               51
+resched5                            71
+resched7                            71
+resched4                            72
+resched6                            82
+timer7                             172
+resched1                           187
+resched2                           236
+timer3                             252
+resched3                           282
+timer1                             320
+timer2                             374
+timer6                             396
+timer5                             427
+timer4                             470
+timer0                            1430
+eth0                              7498
+
+22:16:15
+HARDIRQ                    TOTAL_usecs
+callfuncsingle7                      6
+callfuncsingle5                     11
+callfuncsingle4                     13
+timer2                              17
+callfuncsingle6                     18
+resched0                            21
+blkif                               33
+resched3                            40
+resched5                            60
+resched4                            69
+resched6                            70
+resched7                            74
+timer7                              86
+resched2                            91
+timer3                             134
+resched1                           293
+timer5                             354
+timer1                             433
+timer6                             497
+timer4                            1112
+timer0                            1768
+eth0                              6972
+
+22:16:16
+HARDIRQ                    TOTAL_usecs
+callfuncsingle7                      5
+callfuncsingle3                      5
+callfuncsingle2                      6
+timer3                              10
+resched0                            18
+callfuncsingle4                     22
+resched5                            27
+resched6                            44
+blkif                               45
+resched7                            65
+resched4                            69
+timer4                              77
+resched2                            97
+timer7                              98
+resched3                           103
+timer2                             169
+resched1                           226
+timer5                             525
+timer1                             691
+timer6                             697
+timer0                            1415
+eth0                              7152
+
+This can be useful for quantifying where CPU cycles are spent among the hard
+interrupts (summarized as the %irq column from mpstat(1)). The output above
+shows that most time was spent processing for eth0 (network interface), which
+was around 7 milliseconds per second (total across all CPUs).
+
+Note that the time spent among the "timer" interrupts was low, and usually less
+than one microsecond per second. Here's the hardirq per-second output when the
+perf tool is performing a 999 Hertz CPU profile ("perf record -F 999 -a ..."):
+
+22:13:59
+HARDIRQ                    TOTAL_usecs
+callfuncsingle7                      5
+callfuncsingle5                      5
+callfuncsingle3                      6
+callfuncsingle4                      7
+callfuncsingle6                     19
+blkif                               66
+resched0                            66
+resched2                            82
+resched7                            87
+resched3                            96
+resched4                           118
+resched5                           120
+resched6                           130
+resched1                           230
+timer3                             946
+[...] 原文更长，完整内容请查看上方路径
+```
+
+### 与原 BCC 版本的差异
+
+- 原文档中的专用选项（例如 `-x`、`-T`、`-t`、`-n`、按正则过滤等）在当前移植版本中尚未全部实现；当前统一提供 `-p`、`-i`、`-b`、`-h` 四个通用选项。
+- 原文档输出列与当前通用事件字段尚未一一对应；在 arm64 设备上验证时，需要按上述示例逐项核对并补齐字段含义。
+- 原文档中的示例负载用于说明工具用途；当前实现只保证编译、加载和事件骨架可用，不保证示例输出逐行一致。
 
 ## 部署与权限
 

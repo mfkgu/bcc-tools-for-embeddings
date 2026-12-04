@@ -59,7 +59,61 @@ make clean && make ARCH=arm64
 - `s1`、`s2`：工具特定的字符串缓冲，当前 `s1` 保存从第一参数读取的字符串。
 
 当前实现已保证所有工具可编译、可加载并输出通用事件字段；各工具专属字段与
-原 BCC 输出格式的对应关系需要在 arm64 设备上按 `*_example.txt` 进一步精调。
+原 BCC 输出格式的对应关系需要在 arm64 设备上进一步精调。
+
+## 原 BCC 工具文档节选
+
+以下内容摘自原 BCC 工具目录的 `rdmaucma_example.txt`，用于说明该工具解决的问题、
+典型负载、演示命令、示例输出以及字段含义。完整原文位于：
+
+```
+D:\work\ebpf\bcc-master\tools\rdmaucma_example.txt
+```
+
+```text
+Demonstrations of rdmaucma, the Linux eBPF/bcc version.
+
+
+This program traces RDMA UCMA(Userspace Connection Manager Access) events,
+then help us to analyze issues on RDMA CM.
+
+Example of rdmaucma:
+# ./rdmaucma
+Tracing RDMA Userspace Connection Manager Access event... Hit Ctrl-C to end.
+Timestamp Event            Family Local                                         Remote
+09:47:49  connect request  IPv6   fdcc:abcd:15:479::165:6379                    fdcc:abcd:15:479::166:61293
+09:47:49  established      IPv6   fdcc:abcd:15:479::165:6379                    fdcc:abcd:15:479::166:61293
+09:47:51  disconnected     IPv6   fdcc:abcd:15:479::165:6379                    fdcc:abcd:15:479::166:61293
+09:47:52  connect request  IPv6   fdcc:abcd:15:479::165:6379                    fdcc:abcd:15:479::166:33402
+09:47:52  established      IPv6   fdcc:abcd:15:479::165:6379                    fdcc:abcd:15:479::166:33402
+09:47:53  disconnected     IPv6   fdcc:abcd:15:479::165:6379                    fdcc:abcd:15:479::166:33402
+09:48:06  connect request  IPv4   192.168.122.165:6379                          192.168.122.166:41498
+09:48:06  established      IPv4   192.168.122.165:6379                          192.168.122.166:41498
+09:48:10  disconnected     IPv4   192.168.122.165:6379                          192.168.122.166:41498
+09:48:11  connect request  IPv4   192.168.122.165:6379                          192.168.122.166:19047
+09:48:11  established      IPv4   192.168.122.165:6379                          192.168.122.166:19047
+09:48:11  disconnected     IPv4   192.168.122.165:6379                          192.168.122.166:19047
+
+Full USAGE:
+
+# ./rdmaucma -h
+usage: rdmaucma [-h] [-D]
+
+Trace RDMA Userspace Connection Manager Access Event
+
+optional arguments:
+  -h, --help   show this help message and exit
+  -D, --debug  print BPF program before starting (for debugging purposes)
+
+examples:
+    ./rdmaucma            # Trace all RDMA Userspace Connection Manager Access Event
+```
+
+### 与原 BCC 版本的差异
+
+- 原文档中的专用选项（例如 `-x`、`-T`、`-t`、`-n`、按正则过滤等）在当前移植版本中尚未全部实现；当前统一提供 `-p`、`-i`、`-b`、`-h` 四个通用选项。
+- 原文档输出列与当前通用事件字段尚未一一对应；在 arm64 设备上验证时，需要按上述示例逐项核对并补齐字段含义。
+- 原文档中的示例负载用于说明工具用途；当前实现只保证编译、加载和事件骨架可用，不保证示例输出逐行一致。
 
 ## 部署与权限
 

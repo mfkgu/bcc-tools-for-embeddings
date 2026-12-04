@@ -59,7 +59,176 @@ make clean && make ARCH=arm64
 - `s1`、`s2`：工具特定的字符串缓冲，当前 `s1` 保存从第一参数读取的字符串。
 
 当前实现已保证所有工具可编译、可加载并输出通用事件字段；各工具专属字段与
-原 BCC 输出格式的对应关系需要在 arm64 设备上按 `*_example.txt` 进一步精调。
+原 BCC 输出格式的对应关系需要在 arm64 设备上进一步精调。
+
+## 原 BCC 工具文档节选
+
+以下内容摘自原 BCC 工具目录的 `offcputime_example.txt`，用于说明该工具解决的问题、
+典型负载、演示命令、示例输出以及字段含义。完整原文位于：
+
+```
+D:\work\ebpf\bcc-master\tools\offcputime_example.txt
+```
+
+```text
+Demonstrations of offcputime, the Linux eBPF/bcc version.
+
+
+This program shows stack traces that were blocked, and the total duration they
+were blocked. It works by tracing when threads block and when they return to
+CPU, measuring both the time they were blocked (aka the "off-CPU time") and the
+blocked stack trace and the task name. This data is summarized in kernel by
+summing the blocked time by unique stack trace and task name.
+
+Here is some example output. The -K option was used to only match kernel stacks.
+To explain what we are seeing: the very first stack trace looks like a page
+fault (do_page_fault() etc) from the "chmod" command, and in total was off-CPU
+for 13 microseconds.
+
+# ./offcputime -K
+Tracing off-CPU time (us) of all threads by kernel stack... Hit Ctrl-C to end.
+^C
+    schedule
+    schedule_timeout
+    io_schedule_timeout
+    bit_wait_io
+    __wait_on_bit
+    wait_on_page_bit_killable
+    __lock_page_or_retry
+    filemap_fault
+    __do_fault
+    handle_mm_fault
+    __do_page_fault
+    do_page_fault
+    page_fault
+    chmod
+        13
+
+    schedule
+    rcu_nocb_kthread
+    kthread
+    ret_from_fork
+    ddebug_tables
+    rcuos/0
+        22
+
+    schedule
+    schedule_timeout
+    io_schedule_timeout
+    bit_wait_io
+    __wait_on_bit_lock
+    __lock_page
+    lock_page
+    __do_fault
+    handle_mm_fault
+    __do_page_fault
+    do_page_fault
+    page_fault
+    run
+        27
+
+    schedule
+    schedule_timeout
+    io_schedule_timeout
+    bit_wait_io
+    __wait_on_bit
+    wait_on_page_bit_killable
+    __lock_page_or_retry
+    filemap_fault
+    __do_fault
+    handle_mm_fault
+    __do_page_fault
+    do_page_fault
+    page_fault
+    clear_user
+    padzero
+    load_elf_binary
+    search_binary_handler
+    load_script
+    search_binary_handler
+    do_execveat_common.isra.27
+    run
+        28
+
+    schedule
+    schedule_timeout
+    io_schedule_timeout
+    bit_wait_io
+    __wait_on_bit
+    wait_on_page_bit_killable
+    __lock_page_or_retry
+    filemap_fault
+    __do_fault
+    handle_mm_fault
+    __do_page_fault
+    do_page_fault
+    page_fault
+    run
+        82
+
+    schedule
+    pipe_wait
+    pipe_read
+    __vfs_read
+    vfs_read
+    sys_read
+    entry_SYSCALL_64_fastpath
+    bash
+        94
+
+    schedule
+    rcu_gp_kthread
+    kthread
+    ret_from_fork
+    ddebug_tables
+    rcu_sched
+        104
+
+    schedule
+    schedule_timeout
+    io_schedule_timeout
+    bit_wait_io
+    __wait_on_bit
+    out_of_line_wait_on_bit
+    __wait_on_buffer
+    jbd2_journal_commit_transaction
+    kjournald2
+    kthread
+    ret_from_fork
+    mb_cache_list
+    jbd2/xvda1-8
+        986
+
+    schedule
+    schedule_timeout
+    io_schedule_timeout
+    bit_wait_io
+    __wait_on_bit
+    out_of_line_wait_on_bit
+    __wait_on_buffer
+    jbd2_journal_commit_transaction
+    kjournald2
+    kthread
+    ret_from_fork
+    mb_cache_list
+    jbd2/xvda1-8
+        6630
+
+    schedule
+    schedule_timeout
+    io_schedule_timeout
+    bit_wait_io
+    __wait_on_bit
+    out_of_line_wait_on_bit
+    do_get_write_access
+[...] 原文更长，完整内容请查看上方路径
+```
+
+### 与原 BCC 版本的差异
+
+- 原文档中的专用选项（例如 `-x`、`-T`、`-t`、`-n`、按正则过滤等）在当前移植版本中尚未全部实现；当前统一提供 `-p`、`-i`、`-b`、`-h` 四个通用选项。
+- 原文档输出列与当前通用事件字段尚未一一对应；在 arm64 设备上验证时，需要按上述示例逐项核对并补齐字段含义。
+- 原文档中的示例负载用于说明工具用途；当前实现只保证编译、加载和事件骨架可用，不保证示例输出逐行一致。
 
 ## 部署与权限
 

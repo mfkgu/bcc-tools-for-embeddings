@@ -6,7 +6,7 @@
 
 除 `memleak` 外，工程还包含从 `D:\work\ebpf\bcc-master\tools` 移植的 101 个 libbpf 工具。`memleak` 已单独实现，不在该集合中；`.sh`、`.lua` 包装脚本和 `*_example.txt` 文档也不在范围内。
 
-- 工具清单与分组见 `tools_manifest.md`，共 101 项，按原 Python 文件名命名；每个工具的用法、挂载点、输出字段和部署方式见同目录下的 `<工具名>-readme.md`。
+- 工具清单与分组见 `tools_manifest.md`，共 101 项，按原 Python 文件名命名；每个工具的用法、挂载点、输出字段、部署方式以及原 BCC `*_example.txt` 的演示节选见同目录下的 `<工具名>-readme.md`。
 - 用户态与 BPF 代码的公共逻辑集中在 `bcc_tools_common.h`、`bcc_tools_common.bpf.h`、`bcc_tool_runner.h`；`bcc_tools_config.h` 按编译期工具名选择描述与默认挂载点。
 - 每个工具按 `memleak` 的格式拆为两个源文件：`src/<工具名>.c`（用户态）与 `src/<工具名>.bpf.c`（BPF 程序），与 `memleak.c` / `memleak.bpf.c` 一致。Makefile 用同一套规则编译出同名可执行文件与 `.output/<工具名>.bpf.o`。
 - 所有工具共用参数 `-p/--pid`（PID 过滤，0 表示不过滤）、`-i/--interval`（间隔秒数）、`-b/--btf`（目标 BTF 文件）、`-h/--help`；事件输出为空格分隔的单调时间戳、PID、进程名、四个工具特定数值与两段字符串。

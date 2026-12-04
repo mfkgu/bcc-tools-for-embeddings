@@ -59,7 +59,176 @@ make clean && make ARCH=arm64
 - `s1`、`s2`：工具特定的字符串缓冲，当前 `s1` 保存从第一参数读取的字符串。
 
 当前实现已保证所有工具可编译、可加载并输出通用事件字段；各工具专属字段与
-原 BCC 输出格式的对应关系需要在 arm64 设备上按 `*_example.txt` 进一步精调。
+原 BCC 输出格式的对应关系需要在 arm64 设备上进一步精调。
+
+## 原 BCC 工具文档节选
+
+以下内容摘自原 BCC 工具目录的 `offwaketime_example.txt`，用于说明该工具解决的问题、
+典型负载、演示命令、示例输出以及字段含义。完整原文位于：
+
+```
+D:\work\ebpf\bcc-master\tools\offwaketime_example.txt
+```
+
+```text
+Demonstrations of offwaketime, the Linux eBPF/bcc version.
+
+
+This program shows kernel stack traces and task names that were blocked and
+"off-CPU", along with the stack traces and task names for the threads that woke
+them, and the total elapsed time from when they blocked to when they were woken
+up.  This combines the summaries from both the offwaketime and wakeuptime tools.
+The time measurement will be very similar to off-CPU time, however, off-CPU time
+may include a little extra time spent waiting on a run queue to be scheduled.
+The combined stacks, task names, and total time is summarized in kernel context
+for efficiency, using an eBPF map.
+
+The output summary will further help you identify reasons why threads
+were blocking, and quantify the time from when they were blocked to woken up.
+This spans all types of blocking activity: disk I/O, network I/O, locks, page
+faults, swapping, sleeping, involuntary context switches, etc.
+
+Here is some sample output from a 5 second trace, truncated to highlight several
+stack pairs:
+
+# ./offwaketime 5
+Tracing blocked time (us) by kernel off-CPU and waker stack for 5 secs.
+
+[...]
+
+    waker:           swapper/0
+    ffffffff8137897c blk_mq_complete_request
+    ffffffff81378930 __blk_mq_complete_request
+    ffffffff81378793 blk_mq_end_request
+    ffffffff813778b9 blk_mq_free_request
+    ffffffff8137782d __blk_mq_free_request
+    ffffffff8137bc57 blk_mq_put_tag
+    ffffffff8137b2c7 bt_clear_tag
+    ffffffff810b54d9 __wake_up
+    ffffffff810b5462 __wake_up_common
+    ffffffff810b5b12 autoremove_wake_function
+    -                -
+    ffffffff81785085 schedule
+    ffffffff81787e16 schedule_timeout
+    ffffffff81784634 __sched_text_start
+    ffffffff8137b839 bt_get
+    ffffffff8137bbf7 blk_mq_get_tag
+    ffffffff8137761b __blk_mq_alloc_request
+    ffffffff81379442 blk_mq_map_request
+    ffffffff8137a445 blk_sq_make_request
+    ffffffff8136ebc3 generic_make_request
+    ffffffff8136ed07 submit_bio
+    ffffffff81225adf submit_bh_wbc
+    ffffffff81225b42 submit_bh
+    ffffffff812721e0 __ext4_get_inode_loc
+    ffffffff812751dd ext4_iget
+    ffffffff81275c90 ext4_iget_normal
+    ffffffff8127f45b ext4_lookup
+    ffffffff811f94ed lookup_real
+    ffffffff811fad43 __lookup_hash
+    ffffffff811fc3fb walk_component
+    ffffffff811fd050 link_path_walk
+    target:          cksum
+        56529
+
+[...]
+
+    waker:           swapper/1
+    ffffffff81475cf0 xen_evtchn_do_upcall
+    ffffffff81473e83 __xen_evtchn_do_upcall
+    ffffffff814766f7 evtchn_2l_handle_events
+    ffffffff810cb0c2 generic_handle_irq
+    ffffffff810cf1ca handle_percpu_irq
+    ffffffff810cb9c8 handle_irq_event_percpu
+    ffffffff8100b9e1 xen_timer_interrupt
+    ffffffff810dfba8 hrtimer_interrupt
+    ffffffff810df494 __hrtimer_run_queues
+    ffffffff810df082 hrtimer_wakeup
+    -                -
+    ffffffff81785085 schedule
+    ffffffff817880bf do_nanosleep
+    ffffffff810e003d hrtimer_nanosleep
+    ffffffff810e018c sys_nanosleep
+    ffffffff81789076 entry_SYSCALL_64_fastpath
+    target:          vmstat
+        3000331
+
+[...]
+
+    waker:           swapper/0
+    ffffffff81378930 __blk_mq_complete_request
+    ffffffff8137875a blk_mq_end_request
+    ffffffff8136f157 blk_update_request
+    ffffffff8136836f bio_endio
+    ffffffff812ba709 mpage_end_io
+    ffffffff81176af9 unlock_page
+    ffffffff810b5781 __wake_up_bit
+    ffffffff810b54d9 __wake_up
+    ffffffff810b5462 __wake_up_common
+    ffffffff810b5b7e wake_bit_function
+    -                -
+    ffffffff81785085 schedule
+    ffffffff81787e16 schedule_timeout
+    ffffffff81784634 __sched_text_start
+    ffffffff8178586b bit_wait_io
+    ffffffff8178563e __wait_on_bit_lock
+    ffffffff8117616e __lock_page_killable
+    ffffffff81177fce generic_file_read_iter
+    ffffffff811ef9c7 __vfs_read
+    ffffffff811f0206 vfs_read
+    ffffffff811f0eb6 sys_read
+    ffffffff81789076 entry_SYSCALL_64_fastpath
+    target:          cksum
+        4334521
+
+[...]
+
+    waker:           kworker/u16:2
+    ffffffff8178940f ret_from_fork
+    ffffffff81092979 kthread
+    ffffffff8108caeb worker_thread
+    ffffffff8108c80a process_one_work
+    ffffffff81496df5 flush_to_ldisc
+    ffffffff81494424 n_tty_receive_buf2
+    ffffffff814939fd n_tty_receive_buf_common
+    ffffffff810b54d9 __wake_up
+    ffffffff810b5462 __wake_up_common
+    ffffffff812037b6 pollwake
+    -                -
+    ffffffff81785085 schedule
+    ffffffff81788234 schedule_hrtimeout_range_clock
+    ffffffff81788253 schedule_hrtimeout_range
+    ffffffff812035d4 poll_schedule_timeout
+    ffffffff8120402a do_select
+    ffffffff812042f0 core_sys_select
+    ffffffff8120449b sys_select
+    ffffffff81789076 entry_SYSCALL_64_fastpath
+    target:          sshd
+        6530897
+
+[...]
+
+    waker:           swapper/0
+    ffffffff81475cf0 xen_evtchn_do_upcall
+    ffffffff81473e83 __xen_evtchn_do_upcall
+    ffffffff814766f7 evtchn_2l_handle_events
+    ffffffff810cb0c2 generic_handle_irq
+    ffffffff810cf1ca handle_percpu_irq
+    ffffffff810cb9c8 handle_irq_event_percpu
+    ffffffff8100b9e1 xen_timer_interrupt
+    ffffffff810dfba8 hrtimer_interrupt
+    ffffffff810df494 __hrtimer_run_queues
+    ffffffff810df082 hrtimer_wakeup
+    -                -
+    ffffffff81785085 schedule
+[...] 原文更长，完整内容请查看上方路径
+```
+
+### 与原 BCC 版本的差异
+
+- 原文档中的专用选项（例如 `-x`、`-T`、`-t`、`-n`、按正则过滤等）在当前移植版本中尚未全部实现；当前统一提供 `-p`、`-i`、`-b`、`-h` 四个通用选项。
+- 原文档输出列与当前通用事件字段尚未一一对应；在 arm64 设备上验证时，需要按上述示例逐项核对并补齐字段含义。
+- 原文档中的示例负载用于说明工具用途；当前实现只保证编译、加载和事件骨架可用，不保证示例输出逐行一致。
 
 ## 部署与权限
 

@@ -59,7 +59,83 @@ make clean && make ARCH=arm64
 - `s1`、`s2`：工具特定的字符串缓冲，当前 `s1` 保存从第一参数读取的字符串。
 
 当前实现已保证所有工具可编译、可加载并输出通用事件字段；各工具专属字段与
-原 BCC 输出格式的对应关系需要在 arm64 设备上按 `*_example.txt` 进一步精调。
+原 BCC 输出格式的对应关系需要在 arm64 设备上进一步精调。
+
+## 原 BCC 工具文档节选
+
+以下内容摘自原 BCC 工具目录的 `syncsnoop_example.txt`，用于说明该工具解决的问题、
+典型负载、演示命令、示例输出以及字段含义。完整原文位于：
+
+```
+D:\work\ebpf\bcc-master\tools\syncsnoop_example.txt
+```
+
+```text
+Demonstrations of syncsnoop, the Linux eBPF/bcc version.
+
+This program traces calls to the kernel sync(),fsync(),fdatasync(),syncfs(),
+sync_file_range(),msync() routine, with basic timestamps:
+
+$ sudo ./syncsnoop.py
+TIME(s)            COMM             CALL
+1173253.856512000  worker           fdatasync
+1173253.858791000  worker           fdatasync
+1173260.193706000  sync             sync
+1173261.478894000  syncfs           syncfs
+1173264.231075000  fsync            fsync
+1173264.297788000  fsync            fdatasync
+1173266.303600000  fdatasync        fsync
+1173266.372047000  fdatasync        fdatasync
+1173284.063700000  worker           fdatasync
+1173284.089607000  worker           fdatasync
+1173288.229822000  mkfs.ext4        fsync
+1173288.304501000  mkfs.ext4        fsync
+1173288.308225000  mkfs.ext4        fsync
+1173288.315048000  mkfs.ext4        fsync
+1173304.818227000  worker           fdatasync
+1173304.885796000  worker           fdatasync
+1173304.890055000  worker           fdatasync
+1173304.893487000  worker           fdatasync
+1173305.351074000  worker           fdatasync
+1173305.359278000  worker           fdatasync
+1173314.272416000  worker           fdatasync
+1173314.301972000  worker           fdatasync
+1173315.065319000  journal-offline  fsync
+1173315.065367000  journal-offline  fsync
+1173315.107918000  journal-offline  fsync
+1173315.117972000  journal-offline  fsync
+1173330.613072000  vim              fsync
+1173337.763989000  vim              fsync
+1173343.513054000  vim              fsync
+1173344.479574000  worker           fdatasync
+1173344.484815000  worker           fdatasync
+1173345.040061000  systemd-journal  fsync
+1173374.477736000  vim              fsync
+1173374.688049000  worker           fdatasync
+1173374.696112000  worker           fdatasync
+1173391.717910000  vim              fsync
+1173400.458152000  vim              fsync
+1173404.895497000  worker           fdatasync
+1173404.920379000  worker           fdatasync
+1173404.946869000  worker           fdatasync
+1173416.849539000  vim              fsync
+1173422.885377000  vim              fsync
+1173427.481849000  sync_file_range  sync_file_range
+1173435.104840000  worker           fdatasync
+1173435.131895000  worker           fdatasync
+1173435.158102000  worker           fdatasync
+1173449.246568000  vim              fsync
+^C
+
+This can be useful to identify that sync(),fsync(),fdatasync(),syncfs(),
+sync_file_range(),msync() is being called, and its frequency.
+```
+
+### 与原 BCC 版本的差异
+
+- 原文档中的专用选项（例如 `-x`、`-T`、`-t`、`-n`、按正则过滤等）在当前移植版本中尚未全部实现；当前统一提供 `-p`、`-i`、`-b`、`-h` 四个通用选项。
+- 原文档输出列与当前通用事件字段尚未一一对应；在 arm64 设备上验证时，需要按上述示例逐项核对并补齐字段含义。
+- 原文档中的示例负载用于说明工具用途；当前实现只保证编译、加载和事件骨架可用，不保证示例输出逐行一致。
 
 ## 部署与权限
 

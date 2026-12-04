@@ -59,7 +59,176 @@ make clean && make ARCH=arm64
 - `s1`、`s2`：工具特定的字符串缓冲，当前 `s1` 保存从第一参数读取的字符串。
 
 当前实现已保证所有工具可编译、可加载并输出通用事件字段；各工具专属字段与
-原 BCC 输出格式的对应关系需要在 arm64 设备上按 `*_example.txt` 进一步精调。
+原 BCC 输出格式的对应关系需要在 arm64 设备上进一步精调。
+
+## 原 BCC 工具文档节选
+
+以下内容摘自原 BCC 工具目录的 `funcinterval_example.txt`，用于说明该工具解决的问题、
+典型负载、演示命令、示例输出以及字段含义。完整原文位于：
+
+```
+D:\work\ebpf\bcc-master\tools\funcinterval_example.txt
+```
+
+```text
+Demonstrations of funcinterval, the Linux eBPF/bcc version.
+
+eBPF/bcc is very suitable for platform performance tuning.
+By funclatency, we can profile specific functions to know how latency
+this function costs. However, sometimes performance drop is not about the 
+latency of function but the interval between function calls.
+funcinterval is born for this purpose.
+
+Another story, hardware performance tuning on the platform we will use
+protocol analyzer to analyze performance, but most protocol analyzers lack
+the distribution feature. Using a protocol analyzer you need a lot of time
+to check every detail latency. By funcinterval, we can save a lot of time
+by distribution feature.
+
+For example:
+
+# ./funcinterval xhci_ring_ep_doorbell -d 2 -u
+Tracing 1 functions for "xhci_ring_ep_doorbell"... Hit Ctrl-C to end.
+
+     usecs               : count     distribution
+         0 -> 1          : 0        |                                        |
+         2 -> 3          : 0        |                                        |
+         4 -> 7          : 0        |                                        |
+         8 -> 15         : 0        |                                        |
+        16 -> 31         : 0        |                                        |
+        32 -> 63         : 134      |                                        |
+        64 -> 127        : 2862     |********************                    |
+       128 -> 255        : 5552     |****************************************|
+       256 -> 511        : 216      |*                                       |
+       512 -> 1023       : 2        |                                        |
+Detaching...
+
+This example output shows that the interval latency of xhci_ring_ep_doorbell
+took between 64 and 255 microseconds. USB MAC will start its job after USB
+doorbell register ringing, above information that can help hardware engineer to
+analyze, the performance drop is because software rings the doorbell too
+late or just slowly hardware DMA.
+
+# ./funcinterval blk_start_request -i 2 -u
+Tracing 1 functions for "blk_start_request"... Hit Ctrl-C to end.
+
+     usecs               : count     distribution
+         0 -> 1          : 0        |                                        |
+         2 -> 3          : 0        |                                        |
+         4 -> 7          : 0        |                                        |
+         8 -> 15         : 5        |*                                       |
+        16 -> 31         : 0        |                                        |
+        32 -> 63         : 1        |                                        |
+        64 -> 127        : 2        |                                        |
+       128 -> 255        : 1        |                                        |
+       256 -> 511        : 0        |                                        |
+       512 -> 1023       : 1        |                                        |
+      1024 -> 2047       : 1        |                                        |
+      2048 -> 4095       : 117      |****************************************|
+      4096 -> 8191       : 13       |****                                    |
+      8192 -> 16383      : 1        |                                        |
+
+If using biolatency tool that has no difference between two platforms.
+Maybe the problem is related to the interval time instead of block
+device I/O latency.
+
+# ./funcinterval ion_ioctl -i 2 -m
+Tracing 1 functions for "ion_ioctl"... Hit Ctrl-C to end.
+
+     msecs               : count     distribution
+         0 -> 1          : 215      |****************************************|
+         2 -> 3          : 0        |                                        |
+         4 -> 7          : 4        |                                        |
+         8 -> 15         : 5        |                                        |
+        16 -> 31         : 29       |*****                                   |
+
+You can also check the ion_ioctl. By the above output, we know the activity
+frequency of ion_ioctl() is high mostly(less than 1 ms), but has 29 times low
+frequency.
+
+# ./funcinterval t:block:block_bio_queue -d 30 -u
+Tracing tracepoint for "block:block_bio_queue"... Hit Ctrl-C to end.
+
+     usecs               : count     distribution
+         0 -> 1          : 0        |                                        |
+         2 -> 3          : 0        |                                        |
+         4 -> 7          : 0        |                                        |
+         8 -> 15         : 2        |                                        |
+        16 -> 31         : 262      |                                        |
+        32 -> 63         : 9075     |*******************                     |
+        64 -> 127        : 18668    |****************************************|
+       128 -> 255        : 1492     |***                                     |
+       256 -> 511        : 2616     |*****                                   |
+       512 -> 1023       : 7226     |***************                         |
+      1024 -> 2047       : 8982     |*******************                     |
+      2048 -> 4095       : 2394     |*****                                   |
+      4096 -> 8191       : 163      |                                        |
+      8192 -> 16383      : 42       |                                        |
+     16384 -> 32767      : 2        |                                        |
+     32768 -> 65535      : 0        |                                        |
+     65536 -> 131071     : 0        |                                        |
+    131072 -> 262143     : 0        |                                        |
+    262144 -> 524287     : 0        |                                        |
+    524288 -> 1048575    : 1        |                                        |
+Detaching...
+
+# ./funcinterval t:block:block_rq_issue -d 30 -u
+Tracing tracepoint for "block:block_rq_issue"... Hit Ctrl-C to end.
+
+     usecs               : count     distribution
+         0 -> 1          : 0        |                                        |
+         2 -> 3          : 0        |                                        |
+         4 -> 7          : 0        |                                        |
+         8 -> 15         : 0        |                                        |
+        16 -> 31         : 5        |                                        |
+        32 -> 63         : 18       |                                        |
+        64 -> 127        : 32       |                                        |
+       128 -> 255        : 95       |                                        |
+       256 -> 511        : 2194     |******                                  |
+       512 -> 1023       : 13830    |****************************************|
+      1024 -> 2047       : 9001     |**************************              |
+      2048 -> 4095       : 1569     |****                                    |
+      4096 -> 8191       : 96       |                                        |
+      8192 -> 16383      : 17       |                                        |
+Detaching...
+
+funcinterval also supports tracepoint filter. The above two cases are under EMMC
+throughput testing, by those results you know which layer has a slower interval
+time. In our case, mmc-cmdqd is slower than block layer.
+
+
+# ./funcinterval -p `pidof -s top` c:malloc -i 3
+Tracing uprobe function for "malloc"... Hit Ctrl-C to end.
+
+     nsecs               : count     distribution
+         0 -> 1          : 0        |                                        |
+         2 -> 3          : 0        |                                        |
+         4 -> 7          : 0        |                                        |
+         8 -> 15         : 0        |                                        |
+        16 -> 31         : 0        |                                        |
+        32 -> 63         : 0        |                                        |
+        64 -> 127        : 0        |                                        |
+       128 -> 255        : 0        |                                        |
+       256 -> 511        : 0        |                                        |
+       512 -> 1023       : 0        |                                        |
+      1024 -> 2047       : 0        |                                        |
+      2048 -> 4095       : 0        |                                        |
+      4096 -> 8191       : 7        |*************************               |
+      8192 -> 16383      : 11       |****************************************|
+     16384 -> 32767      : 4        |**************                          |
+     32768 -> 65535      : 1        |***                                     |
+     65536 -> 131071     : 1        |***                                     |
+    131072 -> 262143     : 1        |***                                     |
+    262144 -> 524287     : 0        |                                        |
+    524288 -> 1048575    : 0        |                                        |
+[...] 原文更长，完整内容请查看上方路径
+```
+
+### 与原 BCC 版本的差异
+
+- 原文档中的专用选项（例如 `-x`、`-T`、`-t`、`-n`、按正则过滤等）在当前移植版本中尚未全部实现；当前统一提供 `-p`、`-i`、`-b`、`-h` 四个通用选项。
+- 原文档输出列与当前通用事件字段尚未一一对应；在 arm64 设备上验证时，需要按上述示例逐项核对并补齐字段含义。
+- 原文档中的示例负载用于说明工具用途；当前实现只保证编译、加载和事件骨架可用，不保证示例输出逐行一致。
 
 ## 部署与权限
 
