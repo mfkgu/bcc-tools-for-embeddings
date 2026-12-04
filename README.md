@@ -2,6 +2,16 @@
 
 基于 libbpf uprobe 的嵌入式用户态内存泄漏排查工具。可同时观测多个进程对 `malloc`、`calloc`、`realloc`、`free`（以及可用的 `posix_memalign`、`memalign`）的调用，按进程聚合统计，并通过连续快照给出疑似泄漏提示。
 
+## BCC 工具移植集合
+
+除 `memleak` 外，工程还包含从 `D:\work\ebpf\bcc-master\tools` 移植的 101 个 libbpf 工具。`memleak` 已单独实现，不在该集合中；`.sh`、`.lua` 包装脚本和 `*_example.txt` 文档也不在范围内。
+
+- 工具清单与分组见 `tools_manifest.md`，共 101 项，按原 Python 文件名命名。
+- 用户态与 BPF 代码的公共逻辑集中在 `bcc_tools_common.h`、`bcc_tools_common.bpf.h`、`bcc_tool_runner.h`；`bcc_tools_config.h` 按编译期工具名选择描述与默认挂载点。
+- 目前 `pidpersec` 使用专用实现，其余 100 个工具由 `bcc_generic_tool.c` / `bcc_generic_tool.bpf.c` 参数化模板构建，保证每个工具都有独立可执行文件与同名 BPF 对象。
+- 所有工具共用参数 `-p/--pid`（PID 过滤，0 表示不过滤）、`-i/--interval`（间隔秒数）、`-b/--btf`（目标 BTF 文件）、`-h/--help`；事件输出为空格分隔的单调时间戳、PID、进程名、四个工具特定数值与两段字符串。
+- 本阶段验收口径为编译成功；各工具的挂载点、字段解释与输出格式仍需在 arm64 设备运行时按原 BCC 文档精调。
+
 ## 构建
 
 工程默认配置为 aarch64 交叉编译 + 静态链接：
@@ -16,8 +26,10 @@ make ARCH=arm64
 
 - 当前目录的静态二进制 `memleak`
 - `.output/memleak.bpf.o`：含 BTF 的 BPF 目标文件
+- 当前目录的 101 个移植工具可执行文件（工具名见 `tools_manifest.md`）
+- `.output/<工具名>.bpf.o`：每个工具同名配对的 BPF 目标文件
 
-部署到目标设备时需要把这两个文件都带上。后者通过 `--btf` 使用，用于目标内核没有内核 BTF 的场景。
+部署到目标设备时需要把二进制与同名 BPF 对象一起带上。后者通过 `--btf` 使用，用于目标内核没有内核 BTF 的场景。只部署单个工具时，只需该工具二进制与同名 `.bpf.o`，不依赖其他工具的对象文件。可在构建目录执行 `sh tests/check_tools.sh` 校验 101 组产物是否齐全。
 
 ## 运行
 
