@@ -34,7 +34,19 @@ CFLAGS := -g -Wall
 EXTRA_LDFLAGS += -static -static-libgcc -Wl,--warn-unresolved-symbols -l:libelf.a -l:libz.a
 ALL_LDFLAGS := $(LDFLAGS) $(EXTRA_LDFLAGS)
 
-APPS = memleak
+# 显式指定默认目标，避免下面新增的 new-tools 目标改变 make 的默认行为。
+.DEFAULT_GOAL := all
+
+# 本变更新增的 libbpf 工具列表（不含已实现的 memleak）。
+# 每移植完成一个工具，就把工具名追加到这里；构建规则对 APPS 中
+# 的所有目标一视同仁，因此新工具自动获得 BPF 编译、skeleton 生成、
+# 静态链接与 strip 的完整流程。TOOLS 可通过命令行覆盖，便于单独构建。
+TOOLS ?=
+APPS = memleak $(TOOLS)
+
+# 只构建本变更新增的工具，便于分批验证而不影响既有 memleak 产物。
+.PHONY: new-tools
+new-tools: $(TOOLS)
 
 # 用户态测试用例：必须动态链接才会调用目标 libc 并被 uprobe 命中，
 # 因此不复用主程序 ALL_LDFLAGS 中的 -static/libbpf/elf/zlib 选项。
