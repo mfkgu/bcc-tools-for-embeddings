@@ -8,7 +8,7 @@
 
 - 工具清单与分组见 `tools_manifest.md`，共 101 项，按原 Python 文件名命名。
 - 用户态与 BPF 代码的公共逻辑集中在 `bcc_tools_common.h`、`bcc_tools_common.bpf.h`、`bcc_tool_runner.h`；`bcc_tools_config.h` 按编译期工具名选择描述与默认挂载点。
-- 每个工具对应一个独立源文件 `src/<工具名>.c`，与 BCC 原目录“一个工具一个文件”一致。文件内用 `__BPF_TARGET__` 区分 BPF 段与用户态段，Makefile 分别编译两次，产出同名可执行文件与 `.output/<工具名>.bpf.o`。`pidpersec` 也采用相同的单文件结构。
+- 每个工具按 `memleak` 的格式拆为两个源文件：`src/<工具名>.c`（用户态）与 `src/<工具名>.bpf.c`（BPF 程序），与 `memleak.c` / `memleak.bpf.c` 一致。Makefile 用同一套规则编译出同名可执行文件与 `.output/<工具名>.bpf.o`。
 - 所有工具共用参数 `-p/--pid`（PID 过滤，0 表示不过滤）、`-i/--interval`（间隔秒数）、`-b/--btf`（目标 BTF 文件）、`-h/--help`；事件输出为空格分隔的单调时间戳、PID、进程名、四个工具特定数值与两段字符串。
 - 本阶段验收口径为编译成功；各工具的挂载点、字段解释与输出格式仍需在 arm64 设备运行时按原 BCC 文档精调。
 
