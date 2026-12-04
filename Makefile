@@ -118,7 +118,7 @@ $(APPS): %: $(OUTPUT)/%.o $(LIBBPF_OBJ)  | $(OUTPUT)
 	$(call msg,BINARY,$@)
 	echo "$(Q)$(CC) $(CFLAGS) $^ $(ALL_LDFLAGS) -lelf -lz -o $@"
 	$(Q)$(CC) $(CFLAGS) $^ $(ALL_LDFLAGS)  -o $@
-	$(Q)$(STRIP) $@
+	$(Q)$(STRIP) --strip-all $@
 
 # Build userspace test programs. These are dynamically linked (no ALL_LDFLAGS),
 # so they call the target libc and get hit by the allocator uprobes.
