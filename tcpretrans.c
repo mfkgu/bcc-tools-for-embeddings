@@ -11,7 +11,10 @@
 #include "bcc_tool_runner.h"
 #include "tcpretrans.skel.h"
 
-/* tcpretrans 的探针挂载描述，字段含义见 bcc_tool_runner.h。 */
+/*
+ * tcpretrans 的探针挂载描述，字段含义见 bcc_tool_runner.h。
+ * BCC 使用 tcp:tcp_retransmit_skb tracepoint；这里固定同一 tracepoint，BPF 段同步为 tracepoint。
+ */
 static struct bcc_attach_spec tcpretrans_specs[] = {
 	{
 		.kind = BCC_ATTACH_TRACEPOINT,

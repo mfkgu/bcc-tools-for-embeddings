@@ -39,7 +39,7 @@ make clean && make ARCH=arm64
 ### 本工具的挂载点
 
 - 挂载类型：内核函数入口探针（kprobe）
-- 目标：finish_task_switch
+- 目标：finish_task_switch.isra.0（目标内核未导出未加后缀符号，沿用 runqlat 的 fallback）
 - tracepoint/USDT provider：无
 - 用户态二进制路径：无（内核探针）
 

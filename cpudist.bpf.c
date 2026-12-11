@@ -5,7 +5,8 @@
  * bcc_tools_common.bpf.h 中的公共辅助函数。
  */
 /*
- * BPF 端：挂载点 "finish_task_switch"，类型 BCC_ATTACH_KPROBE。
+ * BPF 端：挂载点 "finish_task_switch.isra.0"，类型 BCC_ATTACH_KPROBE。
+ * 目标内核未导出未加后缀的 finish_task_switch，沿用 runqlat 的 fallback 符号名。
  * cfg map 保存用户态写入的 PID 过滤值；events map 输出共用事件结构。
  */
 #include "vmlinux.h"

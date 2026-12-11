@@ -11,13 +11,17 @@
 #include "bcc_tool_runner.h"
 #include "biolatpcts.skel.h"
 
-/* biolatpcts 的探针挂载描述，字段含义见 bcc_tool_runner.h。 */
+/*
+ * biolatpcts 的探针挂载描述，字段含义见 bcc_tool_runner.h。
+ * 设备内核提供 block:block_rq_complete tracepoint，但不提供同名 raw
+ * tracepoint；用户态 attach 类型与 BPF 段名同步为普通 tracepoint。
+ */
 static struct bcc_attach_spec biolatpcts_specs[] = {
 	{
-		.kind = BCC_ATTACH_RAW_TRACEPOINT,
+		.kind = BCC_ATTACH_TRACEPOINT,
 		.prog = "biolatpcts_probe",
 		.target = "block_rq_complete",
-		.provider = NULL,
+		.provider = "block",
 		.path = NULL,
 		.pid = -1,
 	},

@@ -11,7 +11,10 @@
 #include "bcc_tool_runner.h"
 #include "softirqs.skel.h"
 
-/* softirqs 的探针挂载描述，字段含义见 bcc_tool_runner.h。 */
+/*
+ * softirqs 的探针挂载描述，字段含义见 bcc_tool_runner.h。
+ * BCC 当前版本使用 irq:softirq_entry/exit tracepoint；这里先用 entry 事件验证挂载。
+ */
 static struct bcc_attach_spec softirqs_specs[] = {
 	{
 		.kind = BCC_ATTACH_TRACEPOINT,

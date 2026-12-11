@@ -11,13 +11,16 @@
 #include "bcc_tool_runner.h"
 #include "tcpsubnet.skel.h"
 
-/* tcpsubnet 的探针挂载描述，字段含义见 bcc_tool_runner.h。 */
+/*
+ * tcpsubnet 的探针挂载描述，字段含义见 bcc_tool_runner.h。
+ * BCC 原工具通过 kprobe__tcp_sendmsg 自动挂载，没有 tracepoint；这里保留 kprobe 以贴近原语义。
+ */
 static struct bcc_attach_spec tcpsubnet_specs[] = {
 	{
-		.kind = BCC_ATTACH_TRACEPOINT,
+		.kind = BCC_ATTACH_KPROBE,
 		.prog = "tcpsubnet_probe",
 		.target = "tcp_sendmsg",
-		.provider = "tcp",
+		.provider = NULL,
 		.path = NULL,
 		.pid = -1,
 	},

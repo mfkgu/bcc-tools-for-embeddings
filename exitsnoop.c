@@ -11,7 +11,10 @@
 #include "bcc_tool_runner.h"
 #include "exitsnoop.skel.h"
 
-/* exitsnoop 的探针挂载描述，字段含义见 bcc_tool_runner.h。 */
+/*
+ * exitsnoop 的探针挂载描述，字段含义见 bcc_tool_runner.h。
+ * BCC 使用 sched:sched_process_exit tracepoint；这里固定同一 tracepoint，BPF 段同步为 tracepoint。
+ */
 static struct bcc_attach_spec exitsnoop_specs[] = {
 	{
 		.kind = BCC_ATTACH_TRACEPOINT,

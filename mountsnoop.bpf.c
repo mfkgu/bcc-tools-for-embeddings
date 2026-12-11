@@ -5,7 +5,8 @@
  * bcc_tools_common.bpf.h 中的公共辅助函数。
  */
 /*
- * BPF 端：挂载点 "do_new_mount"，类型 BCC_ATTACH_KPROBE。
+ * BPF 端：挂载点 "path_mount"，类型 BCC_ATTACH_KPROBE。
+ * 目标内核未导出旧函数名 do_new_mount，使用 kallsyms 中实际存在的 path_mount。
  * cfg map 保存用户态写入的 PID 过滤值；events map 输出共用事件结构。
  */
 #include "vmlinux.h"

@@ -41,6 +41,7 @@ make clean && make ARCH=arm64
 - 挂载类型：静态 tracepoint
 - 目标：mm_compaction_begin
 - tracepoint/USDT provider：compaction
+- 说明：BCC 使用 compaction:mm_compaction_begin tracepoint；这里固定该 tracepoint，避免把 begin/end 两个事件混在同一个 kprobe 骨架里。
 - 用户态二进制路径：无（内核探针）
 
 挂载失败时工具会打印警告并跳过该探针；若所有探针都挂载失败则报错退出。

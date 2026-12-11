@@ -11,13 +11,24 @@
 #include "bcc_tool_runner.h"
 #include "offwaketime.skel.h"
 
-/* offwaketime 的探针挂载描述，字段含义见 bcc_tool_runner.h。 */
+/*
+ * offwaketime 的探针挂载描述，字段含义见 bcc_tool_runner.h。
+ * BCC 原工具只有 kprobe（try_to_wake_up 与 finish_task_switch/schedule），没有 tracepoint；这里保留 kprobe 以贴近原语义。
+ */
 static struct bcc_attach_spec offwaketime_specs[] = {
 	{
-		.kind = BCC_ATTACH_TRACEPOINT,
+		.kind = BCC_ATTACH_KPROBE,
 		.prog = "offwaketime_probe",
-		.target = "sched_wakeup",
-		.provider = "sched",
+		.target = "try_to_wake_up",
+		.provider = NULL,
+		.path = NULL,
+		.pid = -1,
+	},
+	{
+		.kind = BCC_ATTACH_KPROBE,
+		.prog = "offwaketime_probe",
+		.target = "schedule",
+		.provider = NULL,
 		.path = NULL,
 		.pid = -1,
 	},
@@ -28,7 +39,7 @@ static struct bcc_runner_cfg offwaketime_cfg = {
 	.name = "offwaketime",
 	.description = "唤醒延迟与 off-CPU 时间",
 	.specs = offwaketime_specs,
-	.nspecs = 1,
+	.nspecs = 2,
 	.print_event = bcc_runner_print_event,
 	.print_ctx = NULL,
 	.snapshot = NULL,

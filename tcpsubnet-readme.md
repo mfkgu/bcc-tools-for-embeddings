@@ -38,9 +38,10 @@ make clean && make ARCH=arm64
 
 ### 本工具的挂载点
 
-- 挂载类型：静态 tracepoint
+- 挂载类型：内核函数入口探针（kprobe）
 - 目标：tcp_sendmsg
-- tracepoint/USDT provider：tcp
+- tracepoint/USDT provider：无
+- 说明：BCC 原工具通过 kprobe__tcp_sendmsg 自动挂载，没有 tracepoint；这里保留 kprobe 以贴近原语义。
 - 用户态二进制路径：无（内核探针）
 
 挂载失败时工具会打印警告并跳过该探针；若所有探针都挂载失败则报错退出。

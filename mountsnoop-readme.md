@@ -39,7 +39,7 @@ make clean && make ARCH=arm64
 ### 本工具的挂载点
 
 - 挂载类型：内核函数入口探针（kprobe）
-- 目标：do_new_mount
+- 目标：path_mount（目标内核未导出旧函数名 do_new_mount）
 - tracepoint/USDT provider：无
 - 用户态二进制路径：无（内核探针）
 

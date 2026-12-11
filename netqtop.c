@@ -11,13 +11,18 @@
 #include "bcc_tool_runner.h"
 #include "netqtop.skel.h"
 
-/* netqtop 的探针挂载描述，字段含义见 bcc_tool_runner.h。 */
+/*
+ * netqtop 的探针挂载描述，字段含义见 bcc_tool_runner.h。
+ * BPF 侧使用 SEC("kprobe")，因此这里必须用 kprobe 挂载；原先用
+ * tracepoint 类型挂载会造成 BPF link 创建返回 -EINVAL。arm64 内核
+ * 导出了 netif_receive_skb 符号，可直接作为探针目标。
+ */
 static struct bcc_attach_spec netqtop_specs[] = {
 	{
-		.kind = BCC_ATTACH_TRACEPOINT,
+		.kind = BCC_ATTACH_KPROBE,
 		.prog = "netqtop_probe",
 		.target = "netif_receive_skb",
-		.provider = "net",
+		.provider = NULL,
 		.path = NULL,
 		.pid = -1,
 	},

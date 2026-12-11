@@ -11,13 +11,16 @@
 #include "bcc_tool_runner.h"
 #include "runqslower.skel.h"
 
-/* runqslower 的探针挂载描述，字段含义见 bcc_tool_runner.h。 */
+/*
+ * runqslower 的探针挂载描述，字段含义见 bcc_tool_runner.h。
+ * BCC 在支持 raw tracepoint 时使用 RAW_TRACEPOINT_PROBE(sched_wakeup/sched_wakeup_new/sched_switch)；这里用 sched_wakeup 验证 raw tracepoint 路径。
+ */
 static struct bcc_attach_spec runqslower_specs[] = {
 	{
-		.kind = BCC_ATTACH_TRACEPOINT,
+		.kind = BCC_ATTACH_RAW_TRACEPOINT,
 		.prog = "runqslower_probe",
 		.target = "sched_wakeup",
-		.provider = "sched",
+		.provider = NULL,
 		.path = NULL,
 		.pid = -1,
 	},

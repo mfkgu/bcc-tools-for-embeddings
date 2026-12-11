@@ -11,12 +11,16 @@
 #include "bcc_tool_runner.h"
 #include "mountsnoop.skel.h"
 
-/* mountsnoop 的探针挂载描述，字段含义见 bcc_tool_runner.h。 */
+/*
+ * mountsnoop 的探针挂载描述，字段含义见 bcc_tool_runner.h。
+ * 目标内核未导出旧函数名 do_new_mount，实际可用入口为 path_mount；
+ * 使用 /proc/kallsyms 中存在的符号避免挂载失败。
+ */
 static struct bcc_attach_spec mountsnoop_specs[] = {
 	{
 		.kind = BCC_ATTACH_KPROBE,
 		.prog = "mountsnoop_probe",
-		.target = "do_new_mount",
+		.target = "path_mount",
 		.provider = NULL,
 		.path = NULL,
 		.pid = -1,

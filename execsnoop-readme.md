@@ -39,8 +39,9 @@ make clean && make ARCH=arm64
 ### 本工具的挂载点
 
 - 挂载类型：内核函数入口探针（kprobe）
-- 目标：execve
+- 目标：__arm64_sys_execve（x86_64 为 __x64_sys_execve）
 - tracepoint/USDT provider：无
+- 说明：BCC 原工具的 execve 在 arm64 内核上对应 __arm64_sys_execve；用户态按架构选择符号，BPF 侧从内层 pt_regs 读取用户态 filename。
 - 用户态二进制路径：无（内核探针）
 
 挂载失败时工具会打印警告并跳过该探针；若所有探针都挂载失败则报错退出。

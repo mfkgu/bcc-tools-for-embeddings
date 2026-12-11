@@ -11,13 +11,16 @@
 #include "bcc_tool_runner.h"
 #include "wqlat.skel.h"
 
-/* wqlat 的探针挂载描述，字段含义见 bcc_tool_runner.h。 */
+/*
+ * wqlat 的探针挂载描述，字段含义见 bcc_tool_runner.h。
+ * BCC 使用 workqueue:workqueue_queue_work/execute_start tracepoint；这里修正原先误写的 sched/sched_wakeup。
+ */
 static struct bcc_attach_spec wqlat_specs[] = {
 	{
 		.kind = BCC_ATTACH_TRACEPOINT,
 		.prog = "wqlat_probe",
-		.target = "sched_wakeup",
-		.provider = "sched",
+		.target = "workqueue_queue_work",
+		.provider = "workqueue",
 		.path = NULL,
 		.pid = -1,
 	},

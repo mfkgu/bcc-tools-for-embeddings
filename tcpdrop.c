@@ -11,7 +11,10 @@
 #include "bcc_tool_runner.h"
 #include "tcpdrop.skel.h"
 
-/* tcpdrop 的探针挂载描述，字段含义见 bcc_tool_runner.h。 */
+/*
+ * tcpdrop 的探针挂载描述，字段含义见 bcc_tool_runner.h。
+ * BCC 优先 tcp_drop kprobe、退回 skb:kfree_skb tracepoint；这里按用户态既有 tracepoint 路径修正 BPF 段。
+ */
 static struct bcc_attach_spec tcpdrop_specs[] = {
 	{
 		.kind = BCC_ATTACH_TRACEPOINT,

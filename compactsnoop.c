@@ -11,7 +11,10 @@
 #include "bcc_tool_runner.h"
 #include "compactsnoop.skel.h"
 
-/* compactsnoop 的探针挂载描述，字段含义见 bcc_tool_runner.h。 */
+/*
+ * compactsnoop 的探针挂载描述，字段含义见 bcc_tool_runner.h。
+ * BCC 使用 compaction:mm_compaction_begin tracepoint；这里固定该 tracepoint，避免把 begin/end 两个事件混在同一个 kprobe 骨架里。
+ */
 static struct bcc_attach_spec compactsnoop_specs[] = {
 	{
 		.kind = BCC_ATTACH_TRACEPOINT,

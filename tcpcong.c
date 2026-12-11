@@ -11,12 +11,15 @@
 #include "bcc_tool_runner.h"
 #include "tcpcong.skel.h"
 
-/* tcpcong 的探针挂载描述，字段含义见 bcc_tool_runner.h。 */
+/*
+ * tcpcong 的探针挂载描述，字段含义见 bcc_tool_runner.h。
+ * BCC 优先使用 tcp:tcp_cong_state_set tracepoint；这里修正原先误写的 tcp_set_state。
+ */
 static struct bcc_attach_spec tcpcong_specs[] = {
 	{
 		.kind = BCC_ATTACH_TRACEPOINT,
 		.prog = "tcpcong_probe",
-		.target = "tcp_set_state",
+		.target = "tcp_cong_state_set",
 		.provider = "tcp",
 		.path = NULL,
 		.pid = -1,

@@ -11,7 +11,10 @@
 #include "bcc_tool_runner.h"
 #include "syscount.skel.h"
 
-/* syscount 的探针挂载描述，字段含义见 bcc_tool_runner.h。 */
+/*
+ * syscount 的探针挂载描述，字段含义见 bcc_tool_runner.h。
+ * BCC 使用 raw_syscalls:sys_enter/sys_exit tracepoint；这里的 raw_syscalls 是 tracepoint subsystem，不是 raw tracepoint 程序类型。
+ */
 static struct bcc_attach_spec syscount_specs[] = {
 	{
 		.kind = BCC_ATTACH_TRACEPOINT,

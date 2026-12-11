@@ -11,12 +11,15 @@
 #include "bcc_tool_runner.h"
 #include "drsnoop.skel.h"
 
-/* drsnoop 的探针挂载描述，字段含义见 bcc_tool_runner.h。 */
+/*
+ * drsnoop 的探针挂载描述，字段含义见 bcc_tool_runner.h。
+ * BCC 使用 vmscan:mm_vmscan_direct_reclaim_begin/end tracepoint；这里先用 begin 事件验证挂载，BPF 段同步为 tracepoint。
+ */
 static struct bcc_attach_spec drsnoop_specs[] = {
 	{
 		.kind = BCC_ATTACH_TRACEPOINT,
 		.prog = "drsnoop_probe",
-		.target = "vmscan_mm_vmscan_direct_reclaim_begin",
+		.target = "mm_vmscan_direct_reclaim_begin",
 		.provider = "vmscan",
 		.path = NULL,
 		.pid = -1,

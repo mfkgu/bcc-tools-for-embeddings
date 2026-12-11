@@ -30,7 +30,10 @@ struct {
 
 /*
  * runqlat 的探针入口：按 PID 过滤后填充公共事件头，写入 perf buffer。
- * 本阶段只保证程序可编译可加载；字段语义将在 arm64 设备上按原工具精调。
+ * 用户态把同一个程序挂到 try_to_wake_up、wake_up_new_task 和
+ * finish_task_switch.isra.0 三个 kprobe 上，因此这里不区分具体挂载点；
+ * 本阶段只保证程序可编译可加载，字段语义仍按通用骨架处理，后续再按
+ * BCC 原工具的入队/出队时间戳逻辑精调。
  */
 SEC("kprobe")
 int BPF_KPROBE(runqlat_probe)

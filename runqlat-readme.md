@@ -38,10 +38,11 @@ make clean && make ARCH=arm64
 
 ### 本工具的挂载点
 
-- 挂载类型：静态 tracepoint
-- 目标：sched_switch
-- tracepoint/USDT provider：sched
+- 挂载类型：kprobe（BCC 的 kprobe fallback 路径）
+- 目标：`try_to_wake_up`、`wake_up_new_task`、`finish_task_switch.isra.0`
+- tracepoint/USDT provider：无
 - 用户态二进制路径：无（内核探针）
+- 说明：目标内核 6.6.23 已内联 `ttwu_do_wakeup`，因此用 `try_to_wake_up` 替代；`finish_task_switch` 在该内核上带 `.isra.0` 后缀，挂载时使用 `/proc/kallsyms` 中的确切名称。
 
 挂载失败时工具会打印警告并跳过该探针；若所有探针都挂载失败则报错退出。
 

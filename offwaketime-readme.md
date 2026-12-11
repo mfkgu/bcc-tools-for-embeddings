@@ -38,9 +38,10 @@ make clean && make ARCH=arm64
 
 ### 本工具的挂载点
 
-- 挂载类型：静态 tracepoint
-- 目标：sched_wakeup
-- tracepoint/USDT provider：sched
+- 挂载类型：内核函数入口探针（kprobe）
+- 目标：try_to_wake_up、schedule
+- tracepoint/USDT provider：无
+- 说明：BCC 原工具只有 kprobe（try_to_wake_up 与 finish_task_switch/schedule），没有 tracepoint；这里保留 kprobe 以贴近原语义。
 - 用户态二进制路径：无（内核探针）
 
 挂载失败时工具会打印警告并跳过该探针；若所有探针都挂载失败则报错退出。

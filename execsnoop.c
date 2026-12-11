@@ -11,12 +11,25 @@
 #include "bcc_tool_runner.h"
 #include "execsnoop.skel.h"
 
+/*
+ * execve 的内核符号名随架构不同而不同：arm64 使用 __arm64_sys_execve，
+ * x86_64 使用 __x64_sys_execve；其它架构保留 BCC 原始的 execve 名称。
+ * 若写死 execve，arm64 内核会因找不到 kprobe 符号而挂载失败。
+ */
+#if defined(__aarch64__)
+#define EXECSNOOP_EXECVE_KPROBE "__arm64_sys_execve"
+#elif defined(__x86_64__)
+#define EXECSNOOP_EXECVE_KPROBE "__x64_sys_execve"
+#else
+#define EXECSNOOP_EXECVE_KPROBE "execve"
+#endif
+
 /* execsnoop 的探针挂载描述，字段含义见 bcc_tool_runner.h。 */
 static struct bcc_attach_spec execsnoop_specs[] = {
 	{
 		.kind = BCC_ATTACH_KPROBE,
 		.prog = "execsnoop_probe",
-		.target = "execve",
+		.target = EXECSNOOP_EXECVE_KPROBE,
 		.provider = NULL,
 		.path = NULL,
 		.pid = -1,

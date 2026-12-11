@@ -11,12 +11,16 @@
 #include "bcc_tool_runner.h"
 #include "cpudist.skel.h"
 
-/* cpudist 的探针挂载描述，字段含义见 bcc_tool_runner.h。 */
+/*
+ * cpudist 的探针挂载描述，字段含义见 bcc_tool_runner.h。
+ * 目标内核把 finish_task_switch 内联为 finish_task_switch.isra.0，未导出
+ * 原始符号；这里沿用 runqlat 已验证的 kprobe fallback 名称，避免挂载失败。
+ */
 static struct bcc_attach_spec cpudist_specs[] = {
 	{
 		.kind = BCC_ATTACH_KPROBE,
 		.prog = "cpudist_probe",
-		.target = "finish_task_switch",
+		.target = "finish_task_switch.isra.0",
 		.provider = NULL,
 		.path = NULL,
 		.pid = -1,

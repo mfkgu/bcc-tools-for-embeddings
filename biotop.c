@@ -11,12 +11,15 @@
 #include "bcc_tool_runner.h"
 #include "biotop.skel.h"
 
-/* biotop 的探针挂载描述，字段含义见 bcc_tool_runner.h。 */
+/*
+ * biotop 的探针挂载描述，字段含义见 bcc_tool_runner.h。
+ * BCC 使用 block:block_io_start tracepoint 作为请求入口；这里固定同一 tracepoint，BPF 段同步为 tracepoint。
+ */
 static struct bcc_attach_spec biotop_specs[] = {
 	{
 		.kind = BCC_ATTACH_TRACEPOINT,
 		.prog = "biotop_probe",
-		.target = "block_rq_issue",
+		.target = "block_io_start",
 		.provider = "block",
 		.path = NULL,
 		.pid = -1,

@@ -11,13 +11,16 @@
 #include "bcc_tool_runner.h"
 #include "tcpstates.skel.h"
 
-/* tcpstates 的探针挂载描述，字段含义见 bcc_tool_runner.h。 */
+/*
+ * tcpstates 的探针挂载描述，字段含义见 bcc_tool_runner.h。
+ * BCC 优先 sock:inet_sock_set_state tracepoint，退回 tcp_set_state kprobe；这里修正原先误写的 tcp/tcp_set_state。
+ */
 static struct bcc_attach_spec tcpstates_specs[] = {
 	{
 		.kind = BCC_ATTACH_TRACEPOINT,
 		.prog = "tcpstates_probe",
-		.target = "tcp_set_state",
-		.provider = "tcp",
+		.target = "inet_sock_set_state",
+		.provider = "sock",
 		.path = NULL,
 		.pid = -1,
 	},

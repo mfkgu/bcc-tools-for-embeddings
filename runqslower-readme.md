@@ -38,9 +38,10 @@ make clean && make ARCH=arm64
 
 ### 本工具的挂载点
 
-- 挂载类型：静态 tracepoint
+- 挂载类型：raw tracepoint
 - 目标：sched_wakeup
-- tracepoint/USDT provider：sched
+- tracepoint/USDT provider：无
+- 说明：BCC 在支持 raw tracepoint 时使用 RAW_TRACEPOINT_PROBE(sched_wakeup/sched_wakeup_new/sched_switch)；这里用 sched_wakeup 验证 raw tracepoint 路径。
 - 用户态二进制路径：无（内核探针）
 
 挂载失败时工具会打印警告并跳过该探针；若所有探针都挂载失败则报错退出。

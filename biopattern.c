@@ -11,12 +11,15 @@
 #include "bcc_tool_runner.h"
 #include "biopattern.skel.h"
 
-/* biopattern 的探针挂载描述，字段含义见 bcc_tool_runner.h。 */
+/*
+ * biopattern 的探针挂载描述，字段含义见 bcc_tool_runner.h。
+ * BCC 在 C 中通过 TRACEPOINT_PROBE(block, block_rq_complete) 自动挂载；这里改为同一 tracepoint，BPF 段同步为 tracepoint。
+ */
 static struct bcc_attach_spec biopattern_specs[] = {
 	{
 		.kind = BCC_ATTACH_TRACEPOINT,
 		.prog = "biopattern_probe",
-		.target = "block_rq_issue",
+		.target = "block_rq_complete",
 		.provider = "block",
 		.path = NULL,
 		.pid = -1,

@@ -41,6 +41,7 @@ make clean && make ARCH=arm64
 - 挂载类型：静态 tracepoint
 - 目标：kfree_skb
 - tracepoint/USDT provider：skb
+- 说明：BCC 优先 tcp_drop kprobe、退回 skb:kfree_skb tracepoint；这里按用户态既有 tracepoint 路径修正 BPF 段。
 - 用户态二进制路径：无（内核探针）
 
 挂载失败时工具会打印警告并跳过该探针；若所有探针都挂载失败则报错退出。

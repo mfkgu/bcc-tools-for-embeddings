@@ -41,6 +41,7 @@ make clean && make ARCH=arm64
 - 挂载类型：静态 tracepoint
 - 目标：irq_handler_entry
 - tracepoint/USDT provider：irq
+- 说明：BCC 当前版本已迁移到 irq:irq_handler_entry/exit tracepoint；这里先用 entry 事件验证挂载。
 - 用户态二进制路径：无（内核探针）
 
 挂载失败时工具会打印警告并跳过该探针；若所有探针都挂载失败则报错退出。

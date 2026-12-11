@@ -5,7 +5,7 @@
  * bcc_tools_common.bpf.h 中的公共辅助函数。
  */
 /*
- * BPF 端：挂载点 "block_rq_complete"，类型 BCC_ATTACH_RAW_TRACEPOINT。
+ * BPF 端：挂载点 "block_rq_complete"，类型 BCC_ATTACH_TRACEPOINT。
  * cfg map 保存用户态写入的 PID 过滤值；events map 输出共用事件结构。
  */
 #include "vmlinux.h"
@@ -30,10 +30,13 @@ struct {
 
 /*
  * biolatpcts 的探针入口：按 PID 过滤后填充公共事件头，写入 perf buffer。
- * 本阶段只保证程序可编译可加载；字段语义将在 arm64 设备上按原工具精调。
+ * 挂载方式为静态 tracepoint block:block_rq_complete，因此 BPF 段名必须写成
+ * "tracepoint/block/block_rq_complete"，用户态 attach 类型也同步匹配。
+ * tracepoint 上下文不是 pt_regs，当前骨架不解析 tracepoint 参数，只保证
+ * 挂载、过滤、事件输出与阻塞退出；字段语义按 BCC 原工具精调前保持通用。
  */
-SEC("kprobe")
-int BPF_KPROBE(biolatpcts_probe)
+SEC("tracepoint/block/block_rq_complete")
+int BPF_PROG(biolatpcts_probe)
 {
 	struct bcc_tool_event event = {};
 
@@ -41,8 +44,7 @@ int BPF_KPROBE(biolatpcts_probe)
 		return 0;
 	bcc_fill_header(&event.header, 0);
 	event.a = bcc_current_tid();
-	bpf_probe_read_str(event.s1, sizeof(event.s1),
-			   (void *)(long)PT_REGS_PARM1(ctx));
+	/* tracepoint 上下文没有 pt_regs，当前阶段不解析参数字符串。 */
 	(void)bcc_emit(ctx, &events, &event, sizeof(event));
 	return 0;
 }

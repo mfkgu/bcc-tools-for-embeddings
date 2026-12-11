@@ -39,7 +39,7 @@ make clean && make ARCH=arm64
 ### 本工具的挂载点
 
 - 挂载类型：内核函数入口探针（kprobe）
-- 目标：__sys_kill
+- 目标：__arm64_sys_kill（arm64；x86_64 为 __x64_sys_kill，其它架构为 __sys_kill）
 - tracepoint/USDT provider：无
 - 用户态二进制路径：无（内核探针）
 

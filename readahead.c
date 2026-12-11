@@ -11,12 +11,25 @@
 #include "bcc_tool_runner.h"
 #include "readahead.skel.h"
 
+/*
+ * readahead 系统调用的内核符号名随架构不同而不同：arm64 使用
+ * __arm64_sys_readahead，x86_64 使用 __x64_sys_readahead；其它架构保留
+ * BCC 原始的 readahead。写死 readahead 会让 arm64 设备挂载失败。
+ */
+#if defined(__aarch64__)
+#define READAHEAD_KPROBE "__arm64_sys_readahead"
+#elif defined(__x86_64__)
+#define READAHEAD_KPROBE "__x64_sys_readahead"
+#else
+#define READAHEAD_KPROBE "readahead"
+#endif
+
 /* readahead 的探针挂载描述，字段含义见 bcc_tool_runner.h。 */
 static struct bcc_attach_spec readahead_specs[] = {
 	{
 		.kind = BCC_ATTACH_KPROBE,
 		.prog = "readahead_probe",
-		.target = "readahead",
+		.target = READAHEAD_KPROBE,
 		.provider = NULL,
 		.path = NULL,
 		.pid = -1,

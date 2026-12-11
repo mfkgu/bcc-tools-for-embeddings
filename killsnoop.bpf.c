@@ -5,7 +5,7 @@
  * bcc_tools_common.bpf.h 中的公共辅助函数。
  */
 /*
- * BPF 端：挂载点 "__sys_kill"，类型 BCC_ATTACH_KPROBE。
+ * BPF 端：挂载点由用户态按架构选择（arm64 为 __arm64_sys_kill），类型 BCC_ATTACH_KPROBE。
  * cfg map 保存用户态写入的 PID 过滤值；events map 输出共用事件结构。
  */
 #include "vmlinux.h"

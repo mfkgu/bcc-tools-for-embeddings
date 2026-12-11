@@ -32,8 +32,15 @@ struct {
  * hardirqs 的探针入口：按 PID 过滤后填充公共事件头，写入 perf buffer。
  * 本阶段只保证程序可编译可加载；字段语义将在 arm64 设备上按原工具精调。
  */
-SEC("kprobe")
-int BPF_KPROBE(hardirqs_probe)
+/*
+ * hardirqs 的探针入口：按 PID 过滤后填充公共事件头，写入 perf buffer。
+ * 挂载方式为 静态 tracepoint irq:irq_handler_entry，因此 BPF 段名必须写成 "tracepoint/irq/irq_handler_entry"，
+ * 用户态 attach 类型也同步匹配，避免程序类型与挂载方式不一致。
+ * 当前骨架不解析 tracepoint/kprobe 负载，只保证挂载、过滤、事件输出
+ * 与阻塞退出；字段语义按 BCC 原工具精调前保持通用。
+ */
+SEC("tracepoint/irq/irq_handler_entry")
+int BPF_PROG(hardirqs_probe)
 {
 	struct bcc_tool_event event = {};
 
@@ -41,8 +48,7 @@ int BPF_KPROBE(hardirqs_probe)
 		return 0;
 	bcc_fill_header(&event.header, 0);
 	event.a = bcc_current_tid();
-	bpf_probe_read_str(event.s1, sizeof(event.s1),
-			   (void *)(long)PT_REGS_PARM1(ctx));
+	/* 当前只输出通用事件头，负载字段后续按 BCC 原工具逐项补齐。 */
 	(void)bcc_emit(ctx, &events, &event, sizeof(event));
 	return 0;
 }

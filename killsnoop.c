@@ -11,12 +11,25 @@
 #include "bcc_tool_runner.h"
 #include "killsnoop.skel.h"
 
+/*
+ * kill 系统调用的内核符号名随架构不同而不同：arm64 使用 __arm64_sys_kill，
+ * x86_64 使用 __x64_sys_kill；其它架构保留 BCC 原始的 __sys_kill。
+ * 写死 __sys_kill 会让 arm64 设备因找不到 kprobe 符号而挂载失败。
+ */
+#if defined(__aarch64__)
+#define KILLSNOOP_KILL_KPROBE "__arm64_sys_kill"
+#elif defined(__x86_64__)
+#define KILLSNOOP_KILL_KPROBE "__x64_sys_kill"
+#else
+#define KILLSNOOP_KILL_KPROBE "__sys_kill"
+#endif
+
 /* killsnoop 的探针挂载描述，字段含义见 bcc_tool_runner.h。 */
 static struct bcc_attach_spec killsnoop_specs[] = {
 	{
 		.kind = BCC_ATTACH_KPROBE,
 		.prog = "killsnoop_probe",
-		.target = "__sys_kill",
+		.target = KILLSNOOP_KILL_KPROBE,
 		.provider = NULL,
 		.path = NULL,
 		.pid = -1,

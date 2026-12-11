@@ -242,19 +242,26 @@ static inline int bcc_runner_exec(int argc, char **argv,
 	(void)btf_path;
 	bcc_install_signals();
 
-	/* 把 PID 过滤值写入名为 cfg 的数组 map，供所有 BPF 程序读取。 */
+	err = load(skel);
+	if (err) {
+		fprintf(stderr, "加载 BPF 程序失败: %d\n", err);
+		goto cleanup;
+	}
+
+	/*
+	 * 加载成功后 map fd 才有效，此时才能写入 PID 过滤值。若在 load 之前
+	 * 写入，bpf_map__fd() 返回 -1，更新会静默失败，过滤值保持 0（允许
+	 * 所有 PID），表现为 --pid 参数完全不生效。这里显式检查返回值，便于
+	 * 在设备上区分“过滤未生效”和“事件本身未产生”。
+	 */
 	cfg_map = bpf_object__find_map_by_name(skel_obj, "cfg");
 	if (cfg_map) {
 		__u32 key = 0, value = (__u32)filter_pid;
 		int fd = bpf_map__fd(cfg_map);
 
-		bpf_map_update_elem(fd, &key, &value, BPF_ANY);
-	}
-
-	err = load(skel);
-	if (err) {
-		fprintf(stderr, "加载 BPF 程序失败: %d\n", err);
-		goto cleanup;
+		if (bpf_map_update_elem(fd, &key, &value, BPF_ANY) < 0)
+			fprintf(stderr, "写入 PID 过滤值失败: %s\n",
+				strerror(errno));
 	}
 
 	for (i = 0; i < cfg->nspecs && i < (int)ARRAY_SIZE(links); i++) {

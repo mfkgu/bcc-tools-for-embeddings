@@ -41,6 +41,7 @@ make clean && make ARCH=arm64
 - 挂载类型：静态 tracepoint
 - 目标：block_rq_issue
 - tracepoint/USDT provider：block
+- 说明：BCC 使用 block:block_rq_issue tracepoint 作为块请求入口；这里固定同一 tracepoint，BPF 段同步为 tracepoint。
 - 用户态二进制路径：无（内核探针）
 
 挂载失败时工具会打印警告并跳过该探针；若所有探针都挂载失败则报错退出。

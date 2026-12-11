@@ -11,7 +11,10 @@
 #include "bcc_tool_runner.h"
 #include "biolatency.skel.h"
 
-/* biolatency 的探针挂载描述，字段含义见 bcc_tool_runner.h。 */
+/*
+ * biolatency 的探针挂载描述，字段含义见 bcc_tool_runner.h。
+ * BCC 使用 block:block_rq_issue tracepoint 作为块请求入口；这里固定同一 tracepoint，BPF 段同步为 tracepoint。
+ */
 static struct bcc_attach_spec biolatency_specs[] = {
 	{
 		.kind = BCC_ATTACH_TRACEPOINT,

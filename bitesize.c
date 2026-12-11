@@ -11,7 +11,10 @@
 #include "bcc_tool_runner.h"
 #include "bitesize.skel.h"
 
-/* bitesize 的探针挂载描述，字段含义见 bcc_tool_runner.h。 */
+/*
+ * bitesize 的探针挂载描述，字段含义见 bcc_tool_runner.h。
+ * BCC 在 C 中通过 TRACEPOINT_PROBE(block, block_rq_issue) 自动挂载；这里固定同一 tracepoint。
+ */
 static struct bcc_attach_spec bitesize_specs[] = {
 	{
 		.kind = BCC_ATTACH_TRACEPOINT,
