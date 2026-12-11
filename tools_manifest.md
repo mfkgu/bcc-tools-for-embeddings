@@ -9,9 +9,9 @@
 
 - 原目录共有 102 个 `.py` 工具；`memleak.py` 已由项目现有 `memleak` 实现，明确排除，
   不在本清单中，也不在任何新增构建目标中。
-- `deadlock.c` 与 `netqtop.c` 不是独立工具，而是 `deadlock.py` / `netqtop.py` 运行时读取的
-  BCC BPF 源码片段；它们的能力分别并入下方 `deadlock` 与 `netqtop` 两个工具的 `.bpf.c`。
-- 因此本清单共 101 个工具，分为六组，与 `tasks.md` 的 2.1～5.1 一一对应。
+- `netqtop.c` 不是独立工具，而是 `netqtop.py` 运行时读取的 BCC BPF 源码片段；
+  它的能力并入下方 `netqtop` 工具的 `.bpf.c`。
+- 因此本清单共 77 个工具，分为六组，与 `tasks.md` 的 2.1～5.1 一一对应。
 - 具体完成状态以 `openspec/changes/port-bcc-tools-to-libbpf/tasks.md` 的任务勾选为准，
   本清单只记录范围与机制分类，避免两处状态不一致。
 
@@ -31,19 +31,10 @@
 - pidpersec — kprobe，每秒新建进程数统计
 - drsnoop — kprobe/tracepoint，直接回收页事件
 
-## 2.2 文件系统延迟与分布（11 个）
+## 2.2 文件系统延迟与分布（2 个）
 
-- btrfsdist — kprobe，btrfs 操作延迟直方图
-- btrfsslower — kprobe，btrfs 慢操作
 - ext4dist — kprobe，ext4 操作延迟直方图
 - ext4slower — kprobe，ext4 慢操作
-- f2fsslower — kprobe，f2fs 慢操作
-- nfsdist — kprobe，NFS 操作延迟直方图
-- nfsslower — kprobe，NFS 慢操作
-- xfsdist — kprobe，XFS 操作延迟直方图
-- xfsslower — kprobe，XFS 慢操作
-- zfsdist — kprobe，ZFS 操作延迟直方图
-- zfsslower — kprobe，ZFS 慢操作
 
 ## 2.3 VFS、缓存与内存（14 个）
 
@@ -62,19 +53,15 @@
 - swapin — kprobe，换入页事件
 - slabratetop — kprobe，slab 分配速率统计
 
-## 2.4 信号、中断与杂项（13 个）
+## 2.4 信号、中断与杂项（9 个）
 
 - bindsnoop — kprobe，bind 调用与地址族
 - capable — kprobe，cap_capable 权限检查
 - killsnoop — kprobe，kill 系统调用
 - hardirqs — tracepoint，硬中断延迟统计
 - softirqs — tracepoint，软中断延迟统计
-- kvmexit — tracepoint，KVM vmexit 事件
-- criticalstat — tracepoint/raw tracepoint，关键区延迟
 - compactsnoop — kprobe/tracepoint，内存压缩事件
 - inject — kprobe，按错误注入规则修改系统调用返回
-- ppchcalls — kprobe/tracepoint，ppc 超调用统计
-- virtiostat — tracepoint，virtio 设备 IO 统计
 - cpudist — kprobe，进程在 CPU 上的运行时间分布
 - syscount — tracepoint，系统调用计数
 
@@ -102,7 +89,7 @@
 - klockstat — kprobe，内核锁持有/等待时间
 - cachetop — kprobe，按进程统计缓存命中率（文本表格替代 curses）
 
-## 3.3 TCP 与网络流（14 个）
+## 3.3 TCP 与网络流（13 个）
 
 - tcpaccept — kprobe，accept 事件
 - tcpcong — tracepoint，拥塞控制状态变化
@@ -117,13 +104,9 @@
 - tcpsynbl — tracepoint，SYN backlog 统计
 - tcptop — tracepoint，按进程聚合 TCP 流量
 - tcptracer — kprobe，TCP 连接建立/关闭事件
-- rdmaucma — kprobe，RDMA CM 事件
 
-## 4.1 用户态函数与动态符号（11 个）
+## 4.1 用户态函数与动态符号（7 个）
 
-- bashreadline — uprobe，bash readline 读取命令行
-- gethostlatency — uprobe，DNS 解析延迟
-- threadsnoop — uprobe，pthread_create 事件
 - funclatency — kprobe/uprobe，函数延迟分布
 - funcslower — kprobe/uprobe，慢函数调用
 - funcinterval — kprobe/uprobe，函数调用间隔
@@ -131,17 +114,8 @@
 - stackcount — kprobe/uprobe，按调用栈计数
 - trace — kprobe/uprobe/tracepoint，通用事件打印
 - argdist — kprobe/uprobe，按参数表达式聚合
-- sslsniff — uprobe，SSL 读写明文
 
-## 4.2 USDT（5 个）
 
-- dbstat — USDT，数据库查询事件统计
-- dbslower — USDT，慢数据库查询
-- mysqld_qslower — USDT，慢 MySQL 查询
-- bpflist — USDT，列出可挂载的 USDT 探针
-- tplist — USDT，列出 tracepoint 与 USDT 探针
+## 5.1 BPF 片段改写（1 个）
 
-## 5.1 BPF 片段改写（2 个）
-
-- deadlock — uprobe/kretprobe，互斥锁环检测；原 `deadlock.c` 为 BPF 源码片段
 - netqtop — tracepoint，网卡队列收发统计；原 `netqtop.c` 为 BPF 源码片段

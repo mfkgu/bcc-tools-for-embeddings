@@ -25,19 +25,19 @@ ARCH ?= $(shell uname -m | sed 's/x86_64/x86/' \
 			 | sed 's/mips.*/mips/' \
 			 | sed 's/riscv64/riscv/' \
 			 | sed 's/loongarch64/loongarch/')
-VMLINUX := ../../vmlinux.h/include/$(ARCH)/vmlinux.h
-# Use our own libbpf API headers and Linux UAPI headers distributed with
-# libbpf to avoid dependency on system-wide headers, which could be missing or
-# outdated
-INCLUDES :=  -I../ -I$(OUTPUT) -I../../libbpf/include/uapi -I$(dir $(VMLINUX)) 
+VMLINUX := include/vmlinux.h/include/$(ARCH)/vmlinux.h
+# 使用 src/include 下自带的 libbpf API 头文件与 Linux UAPI 头文件，
+# 避免依赖系统头文件以及 src 之外的目录。bpf/ 下的头文件来自工程自带的
+# libbpf API 副本，uapi/ 下的头文件来自 libbpf 的 include/uapi。
+INCLUDES := -Iinclude -Iinclude/uapi -I$(OUTPUT) -I$(dir $(VMLINUX))
 CFLAGS := -g -Wall
 EXTRA_LDFLAGS += -static -static-libgcc -Wl,--warn-unresolved-symbols -l:libelf.a -l:libz.a
 ALL_LDFLAGS := $(LDFLAGS) $(EXTRA_LDFLAGS)
 
 # 需要构建的可执行程序。原有 memleak 保持在列表中，其余为从 BCC 移植的
-# 101 个工具；下面的通用规则会自动为每个目标生成 BPF 对象、skeleton、静态
+# 77 个工具；下面的通用规则会自动为每个目标生成 BPF 对象、skeleton、静态
 # 用户态程序，因此这里只需要列出名字，无需任何额外规则。
-APPS = memleak argdist bashreadline bindsnoop biolatency biolatpcts biopattern biosnoop biotop bitesize bpflist btrfsdist btrfsslower cachestat cachetop capable compactsnoop cpudist cpuunclaimed criticalstat dbslower dbstat dcsnoop dcstat deadlock dirtop drsnoop execsnoop exitsnoop ext4dist ext4slower f2fsslower filegone filelife fileslower filetop funccount funcinterval funclatency funcslower gethostlatency hardirqs inject killsnoop klockstat kvmexit llcstat mdflush mountsnoop mysqld_qslower netqtop nfsdist nfsslower offcputime offwaketime oomkill opensnoop pidpersec ppchcalls profile rdmaucma readahead runqlat runqlen runqslower shmsnoop slabratetop sofdsnoop softirqs solisten sslsniff stackcount statsnoop swapin syncsnoop syscount tcpaccept tcpcong tcpconnect tcpconnlat tcpdrop tcplife tcpretrans tcprtt tcpstates tcpsubnet tcpsynbl tcptop tcptracer threadsnoop tplist trace ttysnoop vfscount vfsstat virtiostat wakeuptime wqlat xfsdist xfsslower zfsdist zfsslower
+APPS = memleak argdist bindsnoop biolatency biolatpcts biopattern biosnoop biotop bitesize cachestat cachetop capable compactsnoop cpudist cpuunclaimed dcsnoop dcstat dirtop drsnoop execsnoop exitsnoop ext4dist ext4slower filegone filelife fileslower filetop funccount funcinterval funclatency funcslower hardirqs inject killsnoop klockstat llcstat mdflush mountsnoop netqtop offcputime offwaketime oomkill opensnoop pidpersec profile readahead runqlat runqlen runqslower shmsnoop slabratetop sofdsnoop softirqs solisten stackcount statsnoop swapin syncsnoop syscount tcpaccept tcpcong tcpconnect tcpconnlat tcpdrop tcplife tcpretrans tcprtt tcpstates tcpsubnet tcpsynbl tcptop tcptracer trace ttysnoop vfscount vfsstat wakeuptime wqlat
 
 # 用户态测试用例：必须动态链接才会调用目标 libc 并被 uprobe 命中，
 # 因此不复用主程序 ALL_LDFLAGS 中的 -static/libbpf/elf/zlib 选项。
